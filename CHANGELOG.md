@@ -26,3 +26,13 @@ Os **dados** não entram no repositório.
   (histórico das últimas 10 avaliações por ligação). No modo alternativo, fica só no navegador.
 - Filtros globais de probabilidade, cidade e carteira. Classificação: associação de moradores/proprietários abreviada,
   PARQUE RES e CONJ RES contam como termo forte.
+
+## 0.4.0 — 15/12/2026
+- Escolha dos 3 meses comparados: resumo na barra de filtros (📅 out → nov → dez) e, ao clicar, popup com os meses da pasta.
+  Clicando no mês atual, os 2 anteriores entram sozinhos. Mostra por mês quantos condomínios pagaram, o valor, os créditos e o
+  arquivo; as faturas usadas (e as que faltam), a posição e se o Saldo de contas entra.
+- O motor passa a ler todos os meses de arrecadação e todas as faturas da pasta (até 13 meses) e a guardar os dados por mês:
+  trocar a janela não lê a pasta de novo.
+- Janela no passado: posição = último dia do mês atual, vencida = vencimento até esse dia e não paga até ele, sem Saldo de contas
+  (é a foto de hoje). Aviso em laranja no resumo.
+- O Cadastro não muda com a janela: usa sempre o débito de hoje.

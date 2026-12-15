@@ -21,14 +21,19 @@ const arquivos = [];
 (async () => {
   const t0 = Date.now();
   const r = await Motor.montar(arquivos.filter(Motor.candidato), null, { hoje });
-  const L = r.L, U = L.filter((x) => x.p), F = L.filter((x) => !x.p);
+  const L = r.L;
   console.log("Lido em", (Date.now() - t0) / 1000, "s ·", r.per.fontes.join(", "));
-  console.log("Janela:", r.per.nomes.join(", "), "· faturas", r.per.refs.join(", "), "· corte", r.per.corte, "· SDC", r.per.temSdc, r.per.sdcData);
+  console.log("Meses na pasta:", r.per.todos.join(", "), "· ciclos", r.per.ciclos.join(", "), "· podem ser o mês atual:", Motor.atuaisPossiveis(r.per).map((i) => r.per.todos[i]).join(", "));
   console.log("Base_Mat:", r.per.bd);
   const cnt = (A, k) => A.reduce((o, x) => ((o[k(x)] = (o[k(x)] || 0) + 1), o), {});
+  const U = L.filter((x) => x.p), F = L.filter((x) => !x.p);
   console.log("Universo:", U.length, cnt(U, (x) => x.p), "· fora do critério com nome de condomínio:", F.length);
-  const pad = (x) => r.per.abrev.map((m, i) => (x.pm & (1 << i) ? "✔" : "✘")).join("");
-  const comDeb = U.filter((x) => x.dv > 0);
-  console.log("Padrões (com débito vencido):", cnt(comDeb, pad));
-  console.log("Débito vencido total: R$", Math.round(U.reduce((a, x) => a + x.dv, 0)).toLocaleString("pt-BR"));
+  for (const fi of Motor.atuaisPossiveis(r.per).reverse()) {
+    const j = Motor.janela(r, fi);
+    const pad = (x) => j.abrev.map((m, i) => (x.pm & (1 << i) ? "✔" : "✘")).join("");
+    const comDeb = U.filter((x) => x.dv > 0);
+    console.log("\nJanela", j.nomes.join(" → "), "· faturas", j.refs.join(", "), "· posição", j.pos, "· corte", j.corte, "· SDC", j.temSdc, "· passado", j.passado, "· faltam", j.faltamFat.join(","));
+    console.log("  Padrões (com débito vencido):", JSON.stringify(cnt(comDeb, pad)));
+    console.log("  Débito vencido total: R$", Math.round(U.reduce((a, x) => a + x.dv, 0)).toLocaleString("pt-BR"));
+  }
 })().catch((e) => { console.error(e); process.exit(1); });

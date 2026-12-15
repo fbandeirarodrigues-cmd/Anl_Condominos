@@ -6,7 +6,7 @@
 <title>Condomínios · Leste</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/painel.css?v=1">
+<link rel="stylesheet" href="assets/css/painel.css?v=2">
 </head>
 <body>
 <div class="topo"><div class="in">
@@ -43,7 +43,7 @@
   <p>Conecte a pasta <b>HOST_BASES</b>. O painel procura sozinho nas subpastas:</p>
   <ul>
     <li><b>Base de matrículas</b> (obrigatória): <code>BD_MATRICULAS\Base_Mat.*.xlsx</code>. É dela que saem os potenciais condomínios.</li>
-    <li><b>Arrecadação</b>: <code>AA.MM - Acomp. de Arrecadação.csv</code> dos 3 últimos meses.</li>
+    <li><b>Arrecadação</b>: <code>AA.MM - Acomp. de Arrecadação.csv</code> de todos os meses da pasta (a janela de 3 meses é escolhida no painel).</li>
     <li><b>Faturamento</b>: <code>Fatura de ciclo MM-AAAA.csv</code> dos ciclos da janela.</li>
     <li><b>Saldo de contas</b> (opcional): <code>SDC - Att\Saldo de contas - Vencido.xlsx</code>.</li>
   </ul>
@@ -54,6 +54,7 @@
 
 <main id="painel" hidden>
 <div class="filtros" id="filtros">
+  <button type="button" class="jbtn" id="jBtn" hidden></button>
   <span class="lab">Probabilidade</span>
   <div class="chips" id="fProb"></div>
   <select id="fCid" aria-label="Cidade"></select>
@@ -63,7 +64,7 @@
 
 <section class="aba" data-aba="radar" hidden>
   <div class="intro"><div class="ic" aria-hidden="true">1</div><div class="tx"><h2>Radar de fuga de débitos</h2>
-    <p>Condomínios que mudaram o jeito de pagar nos últimos 3 meses e estão com débito vencido. Cada condomínio aparece em uma só visão.</p>
+    <p>Condomínios que mudaram o jeito de pagar nos 3 meses comparados e estão com débito vencido. Cada condomínio aparece em uma só visão.</p>
     <div class="meta" id="rnote"></div></div></div>
   <div class="rcards" id="rcards"></div>
   <div id="rviews"></div>
@@ -97,14 +98,18 @@
 <dialog class="dlg" id="dlgLista" aria-labelledby="dlgListaH"><div class="dh"><div><h2 id="dlgListaH"></h2><div class="note" id="dlgListaN"></div></div><button type="button" class="x" data-fecha aria-label="Fechar">×</button></div>
 <div class="db"><div class="tools" id="dlgListaT"></div><div class="tw"><table><thead id="dlgListaHd"></thead><tbody id="dlgListaB"></tbody></table></div><div class="msg" id="dlgListaM" role="status"></div></div></dialog>
 
+<dialog class="dlg jan" id="dlgJan" aria-labelledby="jH"><div class="dh"><div><h2 id="jH">Meses comparados</h2><div class="note">Clique no mês atual: os 2 meses anteriores entram sozinhos (partida e transição). Meses apagados não têm arrecadação na pasta ou não têm os 2 anteriores.</div></div><button type="button" class="x" data-fecha aria-label="Fechar">×</button></div>
+<div class="db"><div class="jmeses" id="jMeses"></div><div id="jDet"></div>
+<div class="jfoot"><button type="button" class="xbtn ghost" id="jUlt">Últimos 3 meses</button><span class="sp"></span><span class="jsel">Selecionado: <b id="jSel"></b></span><button type="button" class="xbtn ghost" data-fecha>Cancelar</button><button type="button" class="xbtn" id="jAplica">Aplicar</button></div></div></dialog>
+
 <dialog class="dlg ficha" id="dlgFicha" aria-labelledby="fichaH"><div class="dh"><div><h2 id="fichaH"></h2><div class="note" id="fichaN"></div></div><button type="button" class="x" data-fecha aria-label="Fechar">×</button></div>
 <div class="db" id="fichaB"></div></dialog>
 
-<script src="assets/js/xlsx_mini.js?v=1"></script>
-<script src="assets/js/pasta-conectada.js?v=1"></script>
-<script src="assets/js/bases-excel.js?v=1"></script>
-<script src="assets/js/classificacao.js?v=1"></script>
-<script src="assets/js/motor.js?v=1"></script>
-<script src="assets/js/painel.js?v=1"></script>
+<script src="assets/js/xlsx_mini.js?v=2"></script>
+<script src="assets/js/pasta-conectada.js?v=2"></script>
+<script src="assets/js/bases-excel.js?v=2"></script>
+<script src="assets/js/classificacao.js?v=2"></script>
+<script src="assets/js/motor.js?v=2"></script>
+<script src="assets/js/painel.js?v=2"></script>
 </body>
 </html>

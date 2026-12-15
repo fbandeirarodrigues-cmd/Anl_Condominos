@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.3.0";
+const VERSAO_PAINEL = "0.4.0";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "ANL_CONDOMINOS/ajustes_condominios.json";
 
@@ -287,14 +287,14 @@ const CAD_UI = {};
 let CS = [];
 function drawCad() {
   const base = R.L.filter(passaLocal);
-  CS = CAD.map((c) => ({ c, L: base.filter(c.f).sort((a, b) => b.dv - a.dv || (b.fm || 0) - (a.fm || 0)) }));
+  CS = CAD.map((c) => ({ c, L: base.filter(c.f).sort((a, b) => b.dvH - a.dvH || (b.fm || 0) - (a.fm || 0)) }));
   $("abN2").textContent = nf.format(CS[0].L.length);
   const nAv = Object.keys(AJ.lig).length, ss = Object.values(AJ.lig).reduce((o, a) => ((o[a.s] = (o[a.s] || 0) + 1), o), {});
   $("cnote").innerHTML = `Avaliações gravadas: <b>${nf.format(nAv)}</b> (${nf.format(ss.sim || 0)} é condomínio · ${nf.format(ss.nao || 0)} não é · ${nf.format(ss.duvida || 0)} em dúvida) · arquivo <b>${esc(AJ_LOCAL ? "só neste navegador (modo alternativo)" : AJ_CAM.replace(/\//g, "\\"))}</b>. Uma ligação pode aparecer em mais de uma oportunidade.`;
-  $("ccards").innerHTML = CS.map((s, i) => `<button type="button" class="rc ${s.c.cls}" data-cv="${i}"><div class="l">${esc(s.c.nome)}</div>${cardV(s.L.length, soma(s.L, (x) => x.dv))}<div class="s">${nf.format(soma(s.L, (x) => x.eco))} economias · faturamento médio ${neg(soma(s.L, (x) => x.fm), mi(soma(s.L, (x) => x.fm)))}</div><div class="d">${esc(s.c.desc.split(":")[0].split(".")[0])}</div></button>`).join("");
+  $("ccards").innerHTML = CS.map((s, i) => `<button type="button" class="rc ${s.c.cls}" data-cv="${i}"><div class="l">${esc(s.c.nome)}</div>${cardV(s.L.length, soma(s.L, (x) => x.dvH))}<div class="s">${nf.format(soma(s.L, (x) => x.eco))} economias · faturamento médio ${neg(soma(s.L, (x) => x.fm), mi(soma(s.L, (x) => x.fm)))}</div><div class="d">${esc(s.c.desc.split(":")[0].split(".")[0])}</div></button>`).join("");
   $("cviews").innerHTML = CS.map((s, i) => {
     const u = CAD_UI[s.c.id] || (CAD_UI[s.c.id] = { q: "", top: 10, open: false });
-    return `<details class="card full accs" id="cv${i}"${u.open ? " open" : ""}><summary><div class="sh"><h2>${esc(s.c.nome)}</h2><div class="ss">${nf.format(s.L.length)} ligações · ${nf.format(soma(s.L, (x) => x.eco))} economias · ${mi(soma(s.L, (x) => x.dv))} de débito vencido · ${esc(s.c.desc)}</div><div class="rz">${porCidade(s.L) || "—"}</div></div><div class="acts"><button type="button" class="xbtn" data-cx="${i}">Exportar em Excel</button>${TG()}</div></summary>
+    return `<details class="card full accs" id="cv${i}"${u.open ? " open" : ""}><summary><div class="sh"><h2>${esc(s.c.nome)}</h2><div class="ss">${nf.format(s.L.length)} ligações · ${nf.format(soma(s.L, (x) => x.eco))} economias · ${mi(soma(s.L, (x) => x.dvH))} de débito vencido · ${esc(s.c.desc)}</div><div class="rz">${porCidade(s.L) || "—"}</div></div><div class="acts"><button type="button" class="xbtn" data-cx="${i}">Exportar em Excel</button>${TG()}</div></summary>
 <div class="tools"><input type="search" data-cq="${i}" value="${esc(u.q)}" placeholder="Buscar nome, ligação ou bairro" aria-label="Buscar"></div>
 <div class="tw"><table><thead><tr><th>#</th><th>Nome</th><th>Ligação</th><th>Cidade</th><th>Categoria</th><th class="num">Econ.</th><th>Documento</th><th class="num">Média fat.</th><th class="num">Débito vencido</th><th>Avaliação</th></tr></thead><tbody id="cvb${i}"></tbody></table></div>
 <div class="more"><span id="cvc${i}"></span><button type="button" class="xbtn ghost sm" data-cmais="${i}">Mostrar mais 20</button></div><div class="msg" id="cvm${i}" role="status"></div></details>`;
@@ -305,7 +305,7 @@ const avBtns = (x) => { const a = aval(x), s = a ? a.s : ""; return `<span class
 function listaCad(i) { const s = CS[i], q = CAD_UI[s.c.id].q.toLowerCase(); return s.L.filter((x) => !q || (x.c + " " + x.l + " " + x.ba).toLowerCase().includes(q)); }
 function drawCadView(i) {
   const L = listaCad(i), u = CAD_UI[CS[i].c.id], n = Math.min(u.top, L.length);
-  $("cvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td>${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td>${esc(x.cat)}<small>${esc(x.ut)}</small></td><td class="num">${nf.format(x.eco)}</td><td>${esc(x.doc)}</td><td class="num">${x.fm ? neg(x.fm, brl(x.fm)) : "—"}</td><td class="num">${x.dv ? "<b>" + brl(x.dv) + "</b>" : "—"}</td><td>${avBtns(x)}</td></tr>`).join("")
+  $("cvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td>${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td>${esc(x.cat)}<small>${esc(x.ut)}</small></td><td class="num">${nf.format(x.eco)}</td><td>${esc(x.doc)}</td><td class="num">${x.fm ? neg(x.fm, brl(x.fm)) : "—"}</td><td class="num">${x.dvH ? "<b>" + brl(x.dvH) + "</b>" : "—"}</td><td>${avBtns(x)}</td></tr>`).join("")
     || `<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">Nada aqui com os filtros atuais.</td></tr>`;
   $("cvc" + i).textContent = L.length ? `${n} de ${nf.format(L.length)}, do maior débito vencido para o menor (depois, maior faturamento médio).` : "";
   document.querySelector(`[data-cmais="${i}"]`).hidden = n >= L.length;
@@ -385,7 +385,7 @@ function regras() {
 <p>Nomes comparados em maiúsculas, sem acento e em palavra inteira; "…" = qualquer final (COND… pega CONDOMINIO).</p>
 <h3>Avaliação no painel</h3><p>"É condomínio" vira <b>Confirmado</b> (entra mesmo se estiver fora do critério); "Não é" tira a ligação de todas as contas; "Em dúvida" mantém a probabilidade da regra. As avaliações ficam em <code>ANL_CONDOMINOS\\ajustes_condominios.json</code> na pasta conectada, com quem avaliou, quando e o histórico.</p>
 <h3>Pagamento e débito</h3><ul>
-<li>Janela: os 3 últimos meses de arrecadação da pasta${P.meses.length ? " (" + P.nomes.join(", ") + ")" : ""}. Pagou no mês = pagamento Quitada / a maior / a menor, com Data Crédito no mês.</li>
+<li>Janela: 3 meses seguidos de arrecadação, escolhidos no botão 📅 (padrão: os 3 mais recentes)${P.meses.length ? " (" + P.nomes.join(", ") + ")" : ""}. Pagou no mês = pagamento Quitada / a maior / a menor, com Data Crédito no mês.</li>
 <li>Débito vencido = maior valor entre o Saldo de contas e a soma das faturas da janela vencidas e não pagas (tolerância R$ 0,50). Sem débito vencido, o condomínio sai do radar.</li>
 <li>Visões exclusivas pelo padrão de pagamento; nas visões "Parou em ${esc(P.nomes[2] || "M")}" e "Pagou só ${esc(P.nomes[1] || "M-1")}" só entra quem já tem a fatura do mês vencida e em aberto.</li>
 <li>Recuperação: quem pagou em ${esc(P.abrev[0] || "M-2")} e não pagou em ${esc(P.abrev[1] || "M-1")}. Recuperou = pagou em ${esc(P.abrev[2] || "M")} e está sem débito; pagou parte = pagou e ainda deve; ainda não pagou = sem pagamento e com débito. Valor recuperado = pagamentos em ${esc(P.abrev[2] || "M")} de referências anteriores.</li></ul>`;
@@ -407,6 +407,64 @@ function avisoAtual() {
   el.className = "atual " + (velho ? "velho" : "ok");
   el.innerHTML = "<span>" + (velho ? "Atualize as bases:" : "Bases de hoje ✓") + "</span>" + L.map((x) => `<span class="bk${x.ok ? "" : " v"}" title="${esc(x.dica)}"><i aria-hidden="true"></i>${esc(x.txt)}</span>`).join("") + (velho ? "<small>coloque os arquivos de hoje na pasta e clique em 🔄 Atualizar</small>" : "");
   el.hidden = false;
+}
+
+/* ---------------- janela de 3 meses ---------------- */
+let FIM = -1, JSEL = -1;            // índice (em R.per.todos) do mês atual aplicado e do escolhido no popup
+const ymNome = (ym) => Motor.MESES[+ym.slice(5) - 1] + "/" + ym.slice(0, 4);
+const ymAb = (ym) => Motor.AB[+ym.slice(5) - 1] + "/" + ym.slice(2, 4);
+const brD = (d) => (d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "");
+function aplicaJanela(fi) {
+  const T = R.per.todos, ok = Motor.atuaisPossiveis(R.per);
+  if (!ok.includes(fi)) fi = ok.length ? ok[ok.length - 1] : T.length - 1;
+  FIM = fi; if (T[fi]) lsSet("fim", T[fi]);
+  P = Object.assign({}, R.per, Motor.janela(R, fi));
+  RS_UI_reset();
+  $("stamp").textContent = "Posição em " + brD(P.pos) + (P.passado ? " (fim de " + P.nomes[2] + ")" : "") + (P.corte && !P.passado ? " · pagamentos até " + P.corte : "");
+  jResumo(); regras(); redesenha();
+}
+function RS_UI_reset() { Object.keys(RS_UI).forEach((k) => { RS_UI[k].top = 10; }); }
+function jResumo() {
+  const el = $("jBtn");
+  if (!P.meses.length) { el.hidden = true; return; }
+  el.hidden = false; el.classList.toggle("passado", P.passado);
+  el.innerHTML = `<span class="ji" aria-hidden="true">📅</span><span class="jm">${P.abrev.map((a, k) => `<b class="r${k}">${a}</b>`).join('<i>→</i>')}<small>/${P.meses[P.meses.length - 1].slice(2, 4)}</small></span>` +
+    `<span class="jp">${P.passado ? "janela passada · posição " + brD(P.pos).slice(0, 5) + " · sem Saldo de contas" : "posição " + brD(P.pos).slice(0, 5) + (P.corte ? " · pagos até " + P.corte : "")}</span>${TG()}`;
+  el.title = "Trocar os 3 meses comparados";
+}
+function janelaDe(fi) { // a janela que terminaria em fi, sem aplicar
+  const T = R.per.todos, W = [T[fi]]; while (W.length < 3 && T.indexOf(Motor.mesAnt(W[0])) >= 0) W.unshift(Motor.mesAnt(W[0]));
+  return W;
+}
+function abreJanela() { JSEL = FIM; drawJanela(); const d = $("dlgJan"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); }
+function drawJanela() {
+  const per = R.per, T = per.todos, ok = new Set(Motor.atuaisPossiveis(per)), W = janelaDe(JSEL), ult = JSEL === T.length - 1;
+  const anos = [...new Set(T.map((m) => m.slice(0, 4)))];
+  // de cada ano mostra os 12 meses; os que não têm arrecadação ficam apagados
+  $("jMeses").innerHTML = anos.map((a) => `<div class="jano"><div class="jy">${a}</div><div class="jgr">${Motor.AB.map((ab, k) => {
+    const ym = a + "-" + String(k + 1).padStart(2, "0"), i = T.indexOf(ym), r = W.indexOf(ym), pode = ok.has(i);
+    const dica = i < 0 ? "Sem arrecadação na pasta" : pode ? "Comparar " + janelaDe(i).map(ymAb).join(" → ") : "Faltam os 2 meses anteriores na pasta";
+    return `<button type="button" class="jmes${r >= 0 ? " r" + r : ""}${i < 0 ? " sem" : ""}" ${pode ? `data-jm="${i}"` : "disabled"} title="${esc(dica)}"><span>${ab}</span><small>${r >= 0 ? ["partida", "transição", "atual"][r] : ""}</small></button>`;
+  }).join("")}</div></div>`).join("");
+  // detalhe dos meses da janela escolhida
+  const U = R.L.filter(noUniverso), uBits = W.map((m) => T.indexOf(m));
+  const linhas = W.map((m, r) => {
+    const k = uBits[r], pagou = U.filter((x) => x.raw.pm & (1 << k)), v = soma(pagou, (x) => x.raw.vm[k]);
+    const arqs = per.arqMes[m] || [], c = per.corteM[k];
+    return `<tr><td><span class="jtag r${r}">${["Partida", "Transição", "Atual"][r]}</span></td><td><b>${esc(ymNome(m))}</b></td><td class="num">${nf.format(pagou.length)} <small>(${pct(pagou.length, U.length)})</small></td><td class="num">${mi(v)}</td><td>${c ? "até " + c.slice(8, 10) + "/" + c.slice(5, 7) : "—"}</td><td class="arq">${arqs.map(esc).join("<br>") || "—"}</td></tr>`;
+  }).join("");
+  const fim = W[W.length - 1], pos = ult ? per.hoje : (() => { const [a, m] = fim.split("-").map(Number); return fim + "-" + String(new Date(Date.UTC(a, m, 0)).getUTCDate()).padStart(2, "0"); })();
+  const cic = ult ? per.ciclos.filter((c) => c > W[0]).slice(0, 3) : per.ciclos.filter((c) => c > W[0] && c <= fim);
+  const falta = []; for (let c = Motor.mesSeg(W[0]); c <= fim; c = Motor.mesSeg(c)) if (!per.ciclos.includes(c)) falta.push(c);
+  $("jDet").innerHTML = `<table class="jt"><thead><tr><th>Papel</th><th>Mês</th><th class="num">Condomínios que pagaram</th><th class="num">Valor pago</th><th>Créditos</th><th>Arquivo de arrecadação</th></tr></thead><tbody>${linhas}</tbody></table>
+<ul class="jinfo">
+<li><b>Faturas usadas no débito vencido:</b> ${cic.length ? cic.map((c) => esc(c.slice(5) + "/" + c.slice(0, 4)) + ` <small>(${(per.arqCic[c] || []).map(esc).join(", ")})</small>`).join(" · ") : "nenhuma"}${falta.length ? ` <span class="jw">· falta na pasta: ${falta.map((c) => "Fatura de ciclo " + c.slice(5) + "-" + c.slice(0, 4)).join(", ")}</span>` : ""}</li>
+<li><b>Posição:</b> ${brD(pos)}${ult ? " (hoje)" : " (último dia de " + esc(ymNome(fim)) + ")"}. Vencida = vencimento antes dessa data e não paga até ela.</li>
+<li><b>Saldo de contas:</b> ${ult ? (per.temSdc ? "usado" + (per.sdcData ? " (" + esc(per.sdcData) + ")" : "") : "não usado" + (per.sdcMotivo ? " (" + esc(per.sdcMotivo) + ")" : "")) : '<span class="jw">não usado: é a foto de hoje e não mostra o débito de ' + esc(ymNome(fim)) + ". O débito vencido vem só das faturas.</span>"}</li>
+<li><b>Universo:</b> ${nf.format(U.length)} condomínios (sem filtros de probabilidade, cidade e carteira). O Cadastro não muda com a janela: mostra sempre o débito de hoje.</li>
+</ul>`;
+  $("jSel").textContent = W.map(ymAb).join(" → ");
+  $("jAplica").disabled = JSEL === FIM;
 }
 
 /* ---------------- redesenho geral ---------------- */
@@ -442,6 +500,10 @@ function mostraAba(a, rolar) {
 document.addEventListener("click", async (e) => {
   const t = e.target;
   const aba = t.closest("#abas [data-aba]"); if (aba) { mostraAba(aba.dataset.aba, 1); return; }
+  if (t.closest("#jBtn")) { abreJanela(); return; }
+  const jm = t.closest("[data-jm]"); if (jm) { JSEL = +jm.dataset.jm; drawJanela(); return; }
+  if (t.id === "jUlt") { JSEL = R.per.todos.length - 1; if (!Motor.atuaisPossiveis(R.per).includes(JSEL)) JSEL = FIM; drawJanela(); return; }
+  if (t.id === "jAplica") { $("dlgJan").close(); aplicaJanela(JSEL); return; }
   const fp = t.closest("[data-fp]");
   if (fp) { const k = fp.dataset.fp; if (F.prob.has(k)) F.prob.delete(k); else F.prob.add(k); lsSet("prob", [...F.prob].join(",")); redesenha(); return; }
   if (t.closest("summary .acts .xbtn")) e.preventDefault();
@@ -526,10 +588,12 @@ async function processa(r) {
       cacheGravar(chave, res);
     }
     await lerAjustes(r);
-    R = res; P = res.per;
+    R = res;
+    Motor.janela(R, R.per.todos.length - 1); R.L.forEach((x) => { x.dvH = x.dv; }); // débito de hoje, usado no Cadastro
+    const fimSalvo = R.per.todos.indexOf(lsGet("fim") || "");
     $("vazio").hidden = true; $("painel").hidden = false; $("abas").hidden = false;
-    $("stamp").textContent = "Posição em " + P.hoje.split("-").reverse().join("/") + (P.corte ? " · pagamentos até " + P.corte : "");
-    regras(); rodape(); avisoAtual(); redesenha();
+    P = Object.assign({}, R.per, Motor.janela(R, R.per.todos.length - 1));
+    rodape(); avisoAtual(); aplicaJanela(fimSalvo >= 0 ? fimSalvo : R.per.todos.length - 1);
     barra(null);
     $("pstat").classList.add("on");
     $("ptxt").textContent = 'Pasta "' + r.pasta + '"' + (r.gravavel === false ? " (modo alternativo: avaliações ficam só neste navegador)" : "") + " · " + P.fontes.length + " bases";

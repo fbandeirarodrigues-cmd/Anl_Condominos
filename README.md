@@ -6,7 +6,7 @@ lidos **no navegador** pelo botão **📁 Conectar pasta**: nenhum dado sai do c
 Teste local: `python -m http.server` e abra no Chrome ou Edge. Versões: veja `CHANGELOG.md`.
 
 ## Painel (`index.html`)
-Abas: **Radar de fuga** (7 visões pelo padrão de pagamento nos 3 últimos meses, só com débito vencido), **Recuperação**
+Abas: **Radar de fuga** (7 visões pelo padrão de pagamento nos 3 meses comparados (escolhidos no botão 📅), só com débito vencido), **Recuperação**
 (barras "o todo" + Sankey de quem pagou em M-2 e não em M-1), **Cadastro** (a confirmar, nome de condomínio fora do critério,
 titular não identificado, construtora/SPE, sem CNPJ, sem carteira, avaliados) e **Regras**. Filtros globais: probabilidade,
 cidade e carteira. Clique no nome para abrir a ficha e marcar **É condomínio / Não é / Em dúvida** (gravado em
