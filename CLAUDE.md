@@ -14,4 +14,5 @@ no mesmo padrão do projeto DRE_ARREC.
 
 ## Regras de negócio
 - Números negativos sempre em vermelho.
-- Cores: skill `cores-aguas`.
+- Cores e ícones: skill `padrao-aegea` (vale sobre a `cores-aguas`); ícones em `assets/padrao-aegea/icones/`.
+- Estrutura do painel: `docs/PLANO.md`.
