@@ -1,4 +1,6 @@
-# Painel de Condomínios · Leste: estrutura (rascunho para validar)
+# Painel de Condomínios · Leste: estrutura
+
+Situação: v0.3.0 implementa tudo abaixo (abas Radar, Recuperação, Cadastro, Regras; retroalimentação na ficha).
 
 Base: motor e visual do Anl_Pagantes
 (radar de fuga, recuperação com Sankey, regras de pagamento do `docs/REGRAS.md` daquele projeto). Sem dados no repositório.
@@ -10,7 +12,7 @@ Base: motor e visual do Anl_Pagantes
 | `AA.MM - Acomp. de Arrecadação.csv` (3 últimos meses, R1 + R4 somados) | Pagou no mês, valor recuperado |
 | `Faturamento\Fatura de ciclo MM-AAAA.csv` | Faturas vencidas em aberto, faturamento da janela |
 | `SDC - Att\Saldo de contas - Vencido DD.MM.xlsx` | Débito vencido total |
-| `ANL_CONDOMINOS\ajustes_condominios.json` (gravado pelo painel) | Retroalimentação: confirmações "é / não é condomínio", observações |
+| `ANL_CONDOMINOS\ajustes_condominios.json` (gravado pelo painel) | Retroalimentação: é / não é / em dúvida, nome correto, CNPJ, observação, quem e quando |
 
 ## Classificação (calculada no navegador sobre a Base_Mat; detalhe em `docs/REGRAS.md`)
 O estudo em Excel foi um esboço: serve só de gabarito para os testes.

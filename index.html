@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Condomínios · Leste</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/painel.css?v=1">
+</head>
+<body>
+<div class="topo"><div class="in">
+<div class="atual" id="atual" role="status" hidden></div>
+<header>
+  <div>
+    <div class="eyebrow">Águas do Rio · Superintendência Leste</div>
+    <h1>Condomínios · Pagamento e cadastro</h1>
+    <div class="sub">Potenciais condomínios da base de matrículas: pagamento, recuperação e oportunidades cadastrais</div>
+  </div>
+  <div class="stamp" id="stamp"></div>
+</header>
+<div class="pastabar">
+  <button type="button" class="hbtn" id="btnPasta">📁 Conectar pasta</button>
+  <button type="button" class="hbtn" id="btnAtualiza" hidden title="Lê a pasta de novo (use depois de colocar bases novas)">🔄 Atualizar</button>
+  <button type="button" class="hbtn" id="btnClassico" hidden>Modo alternativo</button>
+  <div class="pstat" id="pstat" role="status"><span class="dot" aria-hidden="true"></span><span id="ptxt">Nenhuma pasta conectada. Os dados ficam no seu computador e não vão para a internet.</span></div>
+  <div class="pbar" id="pbar" hidden><i></i></div>
+  <div class="paviso" id="paviso" role="alert"></div>
+</div>
+</div></div>
+
+<nav class="abas" id="abas" aria-label="Análises" hidden><div class="in" role="tablist">
+  <button type="button" role="tab" data-aba="radar" aria-selected="true">Radar de fuga<span class="n" id="abN0"></span></button>
+  <button type="button" role="tab" data-aba="rec" aria-selected="false">Recuperação<span class="n" id="abN1"></span></button>
+  <button type="button" role="tab" data-aba="cad" aria-selected="false">Cadastro<span class="n" id="abN2"></span></button>
+  <button type="button" role="tab" data-aba="par" aria-selected="false">Regras</button>
+</div></nav>
+
+<div class="wrap">
+<section class="vazio" id="vazio" aria-labelledby="vh">
+  <h2 id="vh">Conecte a pasta com as bases</h2>
+  <p>Este painel não guarda dados de clientes. Ele lê os arquivos direto da pasta que você escolher (PC ou OneDrive/SharePoint) e não envia nada para servidor.</p>
+  <p>Conecte a pasta <b>HOST_BASES</b>. O painel procura sozinho nas subpastas:</p>
+  <ul>
+    <li><b>Base de matrículas</b> (obrigatória): <code>BD_MATRICULAS\Base_Mat.*.xlsx</code>. É dela que saem os potenciais condomínios.</li>
+    <li><b>Arrecadação</b>: <code>AA.MM - Acomp. de Arrecadação.csv</code> dos 3 últimos meses.</li>
+    <li><b>Faturamento</b>: <code>Fatura de ciclo MM-AAAA.csv</code> dos ciclos da janela.</li>
+    <li><b>Saldo de contas</b> (opcional): <code>SDC - Att\Saldo de contas - Vencido.xlsx</code>.</li>
+  </ul>
+  <p>As avaliações feitas no painel ("é condomínio" / "não é") ficam em <code>ANL_CONDOMINOS\ajustes_condominios.json</code>, dentro da pasta conectada, e valem para todos que usam a mesma pasta.</p>
+  <button type="button" class="btn" id="btnPasta2">📁 Conectar pasta</button>
+  <p class="obs">Use o Chrome ou o Edge no computador. Na primeira vez, marque "Permitir em todas as visitas" para a pasta abrir sozinha nas próximas.</p>
+</section>
+
+<main id="painel" hidden>
+<div class="filtros" id="filtros">
+  <span class="lab">Probabilidade</span>
+  <div class="chips" id="fProb"></div>
+  <select id="fCid" aria-label="Cidade"></select>
+  <select id="fCart" aria-label="Carteira"></select>
+  <span class="fres" id="fRes"></span>
+</div>
+
+<section class="aba" data-aba="radar" hidden>
+  <div class="intro"><div class="ic" aria-hidden="true">1</div><div class="tx"><h2>Radar de fuga de débitos</h2>
+    <p>Condomínios que mudaram o jeito de pagar nos últimos 3 meses e estão com débito vencido. Cada condomínio aparece em uma só visão.</p>
+    <div class="meta" id="rnote"></div></div></div>
+  <div class="rcards" id="rcards"></div>
+  <div id="rviews"></div>
+</section>
+
+<section class="aba" data-aba="rec" hidden>
+  <div class="intro"><div class="ic" aria-hidden="true">2</div><div class="tx"><h2>Recuperação</h2>
+    <p id="recIntro"></p>
+    <div class="meta">Clique em <b>Recuperados</b>, <b>Pagaram parte</b> ou <b>Ainda não pagaram</b> para ver os condomínios e baixar a lista.</div></div></div>
+  <div class="card rec" id="rrec"></div>
+  <div id="sgtip" role="tooltip" hidden></div>
+</section>
+
+<section class="aba" data-aba="cad" hidden>
+  <div class="intro"><div class="ic" aria-hidden="true">3</div><div class="tx"><h2>Cadastro e confirmação</h2>
+    <p>Onde há dúvida se é condomínio e o que corrigir no cadastro. Ao marcar <b>É condomínio</b> ou <b>Não é</b>, a marcação vale sobre a regra e atualiza todo o painel.</p>
+    <div class="meta" id="cnote"></div></div></div>
+  <div class="ccards" id="ccards"></div>
+  <div id="cviews"></div>
+</section>
+
+<section class="aba" data-aba="par" hidden>
+  <div class="intro"><div class="ic" aria-hidden="true">4</div><div class="tx"><h2>Regras</h2>
+    <p>Como o painel identifica os condomínios e calcula pagamento, débito e recuperação.</p></div></div>
+  <div class="card regras" id="regras"></div>
+</section>
+<footer id="rodape"></footer>
+</main>
+</div>
+
+<dialog class="dlg" id="dlgLista" aria-labelledby="dlgListaH"><div class="dh"><div><h2 id="dlgListaH"></h2><div class="note" id="dlgListaN"></div></div><button type="button" class="x" data-fecha aria-label="Fechar">×</button></div>
+<div class="db"><div class="tools" id="dlgListaT"></div><div class="tw"><table><thead id="dlgListaHd"></thead><tbody id="dlgListaB"></tbody></table></div><div class="msg" id="dlgListaM" role="status"></div></div></dialog>
+
+<dialog class="dlg ficha" id="dlgFicha" aria-labelledby="fichaH"><div class="dh"><div><h2 id="fichaH"></h2><div class="note" id="fichaN"></div></div><button type="button" class="x" data-fecha aria-label="Fechar">×</button></div>
+<div class="db" id="fichaB"></div></dialog>
+
+<script src="assets/js/xlsx_mini.js?v=1"></script>
+<script src="assets/js/pasta-conectada.js?v=1"></script>
+<script src="assets/js/bases-excel.js?v=1"></script>
+<script src="assets/js/classificacao.js?v=1"></script>
+<script src="assets/js/motor.js?v=1"></script>
+<script src="assets/js/painel.js?v=1"></script>
+</body>
+</html>

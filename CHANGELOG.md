@@ -13,3 +13,16 @@ Os **dados** não entram no repositório.
 - Classificador de potenciais condomínios (`assets/js/classificacao.js`) sobre a Base_Mat: filtro Residencial/Comercial com
   10 ou mais economias e probabilidade ALTA/MÉDIA/BAIXA com motivo. Regras em `docs/REGRAS.md`.
 - Teste `tests/validar-classificacao.js` contra o esboço em Excel: 2.838 de 2.848 iguais; as 10 diferenças seguem a regra escrita.
+
+## 0.3.0 — 15/12/2026
+- Primeira versão do painel (`index.html`): lê a Base_Mat, a arrecadação dos 3 últimos meses, a fatura de ciclo e o saldo de contas
+  da pasta conectada (`assets/js/motor.js`), classifica os potenciais condomínios e guarda o resultado no navegador.
+- Radar de fuga com 7 visões exclusivas: parou de pagar, pulou M-1, parou em M, pagou só M-1, pagou os 3 meses,
+  **sem pagamento nos 3 meses** e **voltou a pagar**; cards com débito, % do débito e economias; Top 10 + "mostrar mais"; Excel por visão.
+- Recuperação: barras "o todo", Sankey, cartões com popup e Excel; tooltip por cidade.
+- Cadastro: a confirmar, nome de condomínio fora do critério, titular não identificado, construtora/SPE, sem CNPJ válido,
+  sem carteira e avaliados; botões É / Não é / ? em cada linha.
+- Ficha do condomínio com avaliação, nome correto, CNPJ e observação, gravada em `ANL_CONDOMINOS\ajustes_condominios.json`
+  (histórico das últimas 10 avaliações por ligação). No modo alternativo, fica só no navegador.
+- Filtros globais de probabilidade, cidade e carteira. Classificação: associação de moradores/proprietários abreviada,
+  PARQUE RES e CONJ RES contam como termo forte.

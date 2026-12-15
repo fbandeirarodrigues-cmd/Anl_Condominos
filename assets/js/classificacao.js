@@ -27,13 +27,12 @@
       .replace(/\b(?:[A-Z] ){2,}[A-Z]\b/g, (m) => m.replace(/ /g, "")) // "C O H A B" -> "COHAB"
       .replace(/\bC0ND/g, "COND") + " "; // "C0NDOMINIO" digitado com zero
   }
-  // termo em palavra inteira; "*" no fim = prefixo (CONDOMIN* pega CONDOMINIO, CONDOMINIAL...)
+  // termo em palavra inteira; "*" no fim de uma palavra = prefixo (CONDOMIN* pega CONDOMINIO, ASSOC* pega ASSOCIACAO)
   function regex(lista) {
-    const partes = lista.map((t) => {
-      const pref = t.endsWith("*");
-      const base = normaliza(pref ? t.slice(0, -1) : t).trim().split(" ").join(" ");
-      return " " + base + (pref ? "[A-Z0-9]*" : "") + " ";
-    });
+    const partes = lista.map((t) => " " + t.split(/\s+/).map((w) => {
+      const pref = w.endsWith("*");
+      return normaliza(pref ? w.slice(0, -1) : w).trim() + (pref ? "[A-Z0-9]*" : "");
+    }).join(" ") + " ");
     return new RegExp("(?=(" + partes.join("|") + "))");
   }
 
@@ -43,10 +42,10 @@
     forte: [
       "CONDOMIN*", "CONDOMNIO*", "CONDMINIO*", "CODOM*", "CONDOM*", "COND", "CONDS",
       "EDIFICIO*", "EDIFICO*", "EDFICIO*", "EDIF", "EDF",
-      "CONJUNTO RESIDENCIAL", "CONJ RESID*", "CONJ RES", "PARQUE RESIDENCIAL",
-      "ASSOCIACAO DE MORADORES", "ASSOC DE MORADORES", "ASSOCIACAO DOS MORADORES",
-      "ASSOCIACAO DE PROPRIETARIOS", "ASSOCIACAO DOS PROPRIETARIOS",
-      "ASSOCIACAO DE CONDOMINOS", "ASSOCIACAO DOS CONDOMINOS",
+      "CONJUNTO RESIDENCIAL", "PARQUE RESIDENCIAL",
+      "ASSOC* MORADORES", "ASSOC* DE MORADORES", "ASSOC* DOS MORADORES",
+      "ASSOC* PROP*", "ASSOC* DE PROP*", "ASSOC* DOS PROP*", "ASSOC* MORADORES PROP*",
+      "ASSOC* DE CONDOMINOS", "ASSOC* DOS CONDOMINOS", "PARQUE RES", "CONJ RES*",
       "CENTRO COMERCIAL", "CENTRO EMPRESARIAL", "CENTRO MEDICO",
       "SHOPPING", "BUSINESS", "MALL",
     ],

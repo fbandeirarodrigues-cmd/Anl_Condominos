@@ -4,6 +4,8 @@ Análise de condomínios · Águas do Rio · Superintendência Leste. Painel HTM
 no mesmo padrão do projeto DRE_ARREC.
 
 ## Versões
+- `VERSAO_PAINEL` em `assets/js/painel.js` sobe a cada versão; ao mudar o que `Motor.montar` devolve, subir o "cdN" de `assinatura()` (cache do navegador).
+- Ao mudar um asset, subir o `?v=` das tags em `index.html`.
 - Toda versão ganha entrada no `CHANGELOG.md` (e sobe a constante de versão do painel, quando houver).
 - Versões marcantes podem ser congeladas em `versoes/<nome>/` com `tools/congelar-versao.sh <nome>`.
 
