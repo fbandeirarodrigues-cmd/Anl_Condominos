@@ -15,4 +15,5 @@ no mesmo padrão do projeto DRE_ARREC.
 ## Regras de negócio
 - Números negativos sempre em vermelho.
 - Cores e ícones: skill `padrao-aegea` (vale sobre a `cores-aguas`); ícones em `assets/padrao-aegea/icones/`.
-- Estrutura do painel: `docs/PLANO.md`.
+- Estrutura do painel: `docs/PLANO.md`. Regras de identificação de condomínio: `docs/REGRAS.md` e `assets/js/classificacao.js` (fonte: Base_Mat; o Excel do estudo é só gabarito, nunca fonte nem commit).
+- Teste: `node tests/validar-classificacao.js <estudo.json fora do repo>`.

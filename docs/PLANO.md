@@ -1,18 +1,19 @@
 # Painel de Condomínios · Leste: estrutura (rascunho para validar)
 
-Base: estudo "Condomínios Leste – Flags de Pagamento" (feito à parte, em Excel) + motor e visual do Anl_Pagantes
-(radar de fuga, recuperação com Sankey, regras em `docs/REGRAS.md` daquele projeto). Sem dados no repositório.
+Base: motor e visual do Anl_Pagantes
+(radar de fuga, recuperação com Sankey, regras de pagamento do `docs/REGRAS.md` daquele projeto). Sem dados no repositório.
 
 ## Fontes (pasta conectada `HOST_BASES`, lidas no navegador)
 | Base | Uso no painel |
 |---|---|
-| `BD_MATRICULAS\Base_Mat.*.xlsx` | Universo e classificação: NUM_LIGACAO, NOM_CLIENTE, CATEGORIA, SUB_CATEGORIA, UTILIZACAO, Eco_total, VALIDA_DOC, carteira, curva, CIDADE, NOM_BAIRRO, SUP, médias de faturamento/arrecadação |
+| `HTML_ANL_PG\BD_MATRICULAS\Base_Mat.*.xlsx` (**fonte da identificação**) | Universo e classificação: NUM_LIGACAO, NOM_CLIENTE, CATEGORIA, SUB_CATEGORIA, UTILIZACAO, Eco_total, VALIDA_DOC, carteira, curva, CIDADE, NOM_BAIRRO, SUP, médias de faturamento/arrecadação |
 | `AA.MM - Acomp. de Arrecadação.csv` (3 últimos meses, R1 + R4 somados) | Pagou no mês, valor recuperado |
 | `Faturamento\Fatura de ciclo MM-AAAA.csv` | Faturas vencidas em aberto, faturamento da janela |
 | `SDC - Att\Saldo de contas - Vencido DD.MM.xlsx` | Débito vencido total |
 | `ANL_CONDOMINOS\ajustes_condominios.json` (gravado pelo painel) | Retroalimentação: confirmações "é / não é condomínio", observações |
 
-## Classificação (calculada no navegador, mesmas regras do estudo)
+## Classificação (calculada no navegador sobre a Base_Mat; detalhe em `docs/REGRAS.md`)
+O estudo em Excel foi um esboço: serve só de gabarito para os testes.
 - Universo: CATEGORIA Residencial ou Comercial e Eco_total ≥ 10, Superintendência Leste.
 - ALTA: nome com termo forte (CONDOMINIO, COND, EDIFICIO, CONJUNTO/PARQUE RESIDENCIAL, ASSOCIAÇÃO DE MORADORES,
   CENTRO COMERCIAL, SHOPPING…) ou CNPJ válido sem nome de empresa.
