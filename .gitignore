@@ -1,0 +1,25 @@
+# Dados nunca entram no repositório (repositório público).
+# As bases ficam na pasta conectada (HOST_BASES) e são lidas só no navegador.
+*.csv
+*.tsv
+*.xlsx
+*.xlsm
+*.xls
+*.xlsb
+*.parquet
+*.pbix
+*.pbit
+*.zip
+*.pptx
+*.pdf
+ajustes_*.json
+dados/
+HOST_BASES/
+~$*
+.DS_Store
+Thumbs.db
+
+# HTML independente gerado pelo painel (contém dados)
+Condominios_*.html
+Painel_Condominios_*.html
+Historico_painel/

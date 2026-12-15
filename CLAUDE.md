@@ -1,0 +1,17 @@
+# Anl_Condominos: instruções do projeto
+
+Análise de condomínios · Águas do Rio · Superintendência Leste. Painel HTML estático (GitHub Pages), lido no navegador,
+no mesmo padrão do projeto DRE_ARREC.
+
+## Versões
+- Toda versão ganha entrada no `CHANGELOG.md` (e sobe a constante de versão do painel, quando houver).
+- Versões marcantes podem ser congeladas em `versoes/<nome>/` com `tools/congelar-versao.sh <nome>`.
+
+## Dados: nunca entram no repositório
+- Não commitar planilhas, CSVs, HTML gerados com dados nem a pasta `Historico_painel/` (já no `.gitignore`).
+- Não escrever o caminho completo do OneDrive (contém o nome de usuário); usar só `HOST_BASES\ANL_CONDOMINOS`.
+- As bases são lidas só no navegador, pela pasta conectada (skill `conectar-pasta`, escopo `anl_condominos`).
+
+## Regras de negócio
+- Números negativos sempre em vermelho.
+- Cores: skill `cores-aguas`.
