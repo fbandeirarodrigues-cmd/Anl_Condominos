@@ -36,3 +36,6 @@ Os **dados** não entram no repositório.
 - Janela no passado: posição = último dia do mês atual, vencida = vencimento até esse dia e não paga até ele, sem Saldo de contas
   (é a foto de hoje). Aviso em laranja no resumo.
 - O Cadastro não muda com a janela: usa sempre o débito de hoje.
+
+## 0.4.1 — 15/12/2026
+- Popup dos meses sem barra de rolagem: a tabela se ajusta à largura e os nomes de arquivo quebram linha.
