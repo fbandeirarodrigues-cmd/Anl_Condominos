@@ -6,7 +6,7 @@
 <title>Condomínios · Leste</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/painel.css?v=7">
+<link rel="stylesheet" href="assets/css/painel.css?v=8">
 </head>
 <body>
 <div class="topo"><div class="in">
@@ -65,7 +65,7 @@
 <section class="aba" data-aba="radar" hidden>
   <div class="intro"><div class="ic" aria-hidden="true">1</div><div class="tx"><h2>Radar de fuga de débitos</h2>
     <p>Condomínios que mudaram o jeito de pagar nos 3 meses comparados e estão com débito vencido. Cada condomínio aparece em uma só visão.</p>
-    <div class="meta" id="rnote"></div></div></div>
+    <div class="meta" id="rnote"></div></div><div class="tbw" id="tBarW"></div></div>
   <div class="rcards" id="rcards"></div>
   <div id="rviews"></div>
 </section>
@@ -102,6 +102,9 @@
 <div class="db"><div class="jmeses" id="jMeses"></div><div id="jDet"></div>
 <div class="jfoot"><button type="button" class="xbtn ghost" id="jUlt">Últimos 3 meses</button><span class="sp"></span><span class="jsel">Selecionado: <b id="jSel"></b></span><button type="button" class="xbtn ghost" data-fecha>Cancelar</button><button type="button" class="xbtn" id="jAplica">Aplicar</button></div></div></dialog>
 
+<dialog class="dlg ficha dtrat" id="dlgTrat" aria-labelledby="tratH"><div class="dh"><div><h2 id="tratH"></h2><div class="note" id="tratN"></div></div><button type="button" class="x" data-fecha aria-label="Fechar">×</button></div>
+<div class="db" id="tratB"></div></dialog>
+
 <dialog class="dlg ficha" id="dlgFicha" aria-labelledby="fichaH"><div class="dh"><div><h2 id="fichaH"></h2><div class="note" id="fichaN"></div></div><button type="button" class="x" data-fecha aria-label="Fechar">×</button></div>
 <div class="db" id="fichaB"></div></dialog>
 
@@ -110,6 +113,6 @@
 <script src="assets/js/bases-excel.js?v=2"></script>
 <script src="assets/js/classificacao.js?v=2"></script>
 <script src="assets/js/motor.js?v=3"></script>
-<script src="assets/js/painel.js?v=6"></script>
+<script src="assets/js/painel.js?v=7"></script>
 </body>
 </html>

@@ -57,3 +57,13 @@ Os **dados** não entram no repositório.
   pagar conta quem pagou referências atrasadas e quem pagou depois a fatura do mês pulado.
 - Faixa de atualização das bases no padrão do DRE_ARREC: sempre abre resumida (título e bolinhas por base); o clique mostra o
   detalhe de cada base (frequência, arquivos, data de gravação, "atualizar hoje"). Arquivos do mesmo mês (R1, R4) aparecem somados.
+
+## 0.7.0 — 16/12/2026
+- Tratativas no padrão do One Page do DRE_ARREC, em todas as listas (Radar, Recuperação, Cadastro, popups e ficha): coluna
+  "Tratativa" com o status Pendente, Em andamento (com o plano mais recente, ex.: "Acordo | Em andamento") ou Recuperado.
+  Clicando, abre a janela para registrar (plano de ação obrigatório + texto + seu nome) e o histórico de todos os meses.
+- Arquivo novo `ANL_CONDOMINOS\tratativas_condominios.json` na pasta conectada (nunca no repositório). Cada registro guarda
+  data e hora, plano, texto, quem registrou e o débito vencido na hora. No modo alternativo fica só no navegador.
+- Barra do radar das tratativas no Radar de fuga (cinza = pendentes no top 30 por débito, laranja = em andamento, verde =
+  recuperados). Clicando, abre as listas Recuperados / Em andamento / Pendentes com Excel.
+- Todos os Excel ganham as colunas Status da tratativa, Plano de ação, Data da última tratativa e o histórico completo.

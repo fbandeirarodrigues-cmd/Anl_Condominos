@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.6.0";
+const VERSAO_PAINEL = "0.7.0";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "ANL_CONDOMINOS/ajustes_condominios.json";
 
@@ -104,6 +104,7 @@ function drawRadarTudo(U) {
   if (!temArr) return;
   RS = calcRadar(U);
   const dvTot = soma(U, (x) => x.dv);
+  $("tBarW").innerHTML = barraTrat();
   $("rnote").innerHTML = "Arrecadação de <b>" + P.abrev.join(", ") + "</b>" + (P.corte ? " (pagamentos até " + esc(P.corte) + ")" : "") +
     (P.refs.length ? " · faturas <b>" + P.refs.join(" e ") + "</b>" : "") + (P.temSdc && P.sdcData ? " · Saldo de contas de <b>" + esc(P.sdcData.slice(0, 5)) + "</b>" : "") + " · quem quitou tudo sai do radar.";
   let si = RS.findIndex((s) => s.v.id === RSEL); if (si < 0) { si = 0; RSEL = RS[0].v.id; }
@@ -116,7 +117,7 @@ function drawRadarTudo(U) {
 <div class="ss">${nf.format(s.L.length)} condomínios · ${mi(soma(s.L, (x) => x.dv))} de débito vencido · ${nf.format(soma(s.L, (x) => x.eco))} economias · ${nf.format(s.L.filter((x) => x.dv >= 5000).length)} acima de R$ 5 mil${atrasadas(s)}${s.exN ? ` · <span title="Têm esse padrão de pagamento, mas não entram na lista">${nf.format(s.exN)} ${esc(v.ex)}</span>` : ""}</div>
 <div class="rz">${porCidade(s.L) || "—"}</div></div><div class="acts"><button type="button" class="xbtn" data-rx="${i}">Exportar em Excel</button></div></div>
 <div class="tools"><input type="search" data-rq="${i}" value="${esc(old.q)}" placeholder="Buscar condomínio, ligação ou bairro" aria-label="Buscar"><select data-rcid="${i}" aria-label="Cidade"><option value="">Todas as cidades</option>${cids.map((c) => `<option${c === old.cid ? " selected" : ""} value="${esc(c)}">${esc(cap(c))}</option>`).join("")}</select></div>
-<div class="tw"><table><thead><tr><th>#</th><th>Condomínio</th><th>Ligação</th><th>Cidade</th><th class="num">Econ.</th><th>Pagou</th>${P.refs.map((r) => `<th class="num">Fatura ${esc(r)}</th>`).join("")}<th class="num">Saldo de contas</th><th class="num">Débito vencido</th></tr></thead><tbody id="rvb${i}"></tbody></table></div>
+<div class="tw"><table><thead><tr><th>#</th><th>Condomínio</th><th>Ligação</th><th>Cidade</th><th class="num">Econ.</th><th>Pagou</th>${P.refs.map((r) => `<th class="num">Fatura ${esc(r)}</th>`).join("")}<th class="num">Saldo de contas</th><th class="num">Débito vencido</th><th>Tratativa</th></tr></thead><tbody id="rvb${i}"></tbody></table></div>
 <div class="more"><span id="rvc${i}"></span><button type="button" class="xbtn ghost sm" data-rmais="${i}">Mostrar mais 20</button></div><div class="msg" id="rvm${i}" role="status"></div></div>`;
   }).join("");
   drawView(si);
@@ -146,19 +147,108 @@ function fcel(f) {
 const nomeCel = (x) => `<td class="cli"><button type="button" class="lk" data-ficha="${esc(x.l)}">${esc(x.c || "(sem nome)")}</button>${ppTag(x)}${x.tt ? '<span class="tag w" title="O nome no pagamento é diferente do cadastro">TROCA DE TITULAR?</span>' : ""}<small>${esc(cap(x.ba))}${x.mo ? " · " + esc(MOT_CURTO[x.mo] || "") : ""}</small></td>`;
 function drawView(i) {
   const L = listaView(i), u = RS_UI[RS[i].v.id], n = Math.min(u.top, L.length);
-  $("rvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td class="lg">${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td class="num">${nf.format(x.eco)}</td><td style="white-space:nowrap">${chipsX(x)}</td>${x.fr.map(fcel).join("")}<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td><td class="num"><b>${brl(x.dv)}</b></td></tr>`).join("")
-    || `<tr><td colspan="${8 + P.refs.length}" style="padding:24px;text-align:center;color:var(--muted)">Nenhum condomínio encontrado.</td></tr>`;
+  $("rvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td class="lg">${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td class="num">${nf.format(x.eco)}</td><td style="white-space:nowrap">${chipsX(x)}</td>${x.fr.map(fcel).join("")}<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td><td class="num"><b>${brl(x.dv)}</b></td>${celTrat(x)}</tr>`).join("")
+    || `<tr><td colspan="${9 + P.refs.length}" style="padding:24px;text-align:center;color:var(--muted)">Nenhum condomínio encontrado.</td></tr>`;
   $("rvc" + i).textContent = L.length ? `${n} de ${nf.format(L.length)} condomínios, do maior débito vencido para o menor. A exportação traz a lista completa.` : "";
   document.querySelector(`[data-rmais="${i}"]`).hidden = n >= L.length;
+}
+
+/* ---------------- tratativas (padrão do One Page do DRE_ARREC) ----------------
+   Gravadas em ANL_CONDOMINOS/tratativas_condominios.json, na pasta conectada. Status do mês atual da janela:
+   Pendente = sem tratativa no mês; Em andamento = com tratativa no mês e débito vencido; Recuperado = com tratativa no mês e sem débito. */
+const TR_PADRAO = "ANL_CONDOMINOS/tratativas_condominios.json";
+const PLANOS = ["Contato", "Visita", "Corte", "Acordo", "Previsão"];
+let TR = { versao: 1, lig: {} }, TR_CAM = TR_PADRAO, TR_LOCAL = false, TRAT_X = null;
+const mesLocal = (iso) => { const d = new Date(iso); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+const mesTrat = () => (P && P.meses.length ? P.meses[P.meses.length - 1] : isoLocal(new Date()).slice(0, 7));
+const histTrat = (l) => (TR.lig[l] && TR.lig[l].hist) || [];
+const histMes = (l) => histTrat(l).filter((r) => mesLocal(r.em) === mesTrat());
+const planoMes = (l) => { const h = histMes(l); for (let i = h.length - 1; i >= 0; i--) if (h[i].plano) return h[i].plano; return ""; };
+function statusTrat(x) { return !histMes(x.l).length ? "pend" : x.dv > 0 ? "and" : "rec"; }
+const ST_NOME = { pend: "Pendente", and: "Em andamento", rec: "Recuperado" };
+const dataHora = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+function chipTrat(x) {
+  const s = statusTrat(x), h = histTrat(x.l), hm = histMes(x.l), pl = s !== "pend" ? planoMes(x.l) : "";
+  const dica = (!h.length ? "Nenhuma tratativa registrada" : hm.length + " tratativa" + (hm.length === 1 ? "" : "s") + " em " + ab(mesTrat()) + " · " + h.length + " no histórico") + " · clique para ver ou registrar";
+  return `<button type="button" class="trat ${s}" data-trat="${esc(x.l)}" title="${esc(dica)}">${pl ? `<b>${esc(pl)}</b><i></i>` : ""}${ST_NOME[s]}</button>`;
+}
+const celTrat = (x) => `<td class="tc">${chipTrat(x)}</td>`;
+function celulasTrat(x) {
+  const h = histTrat(x.l); if (!h.length) return ["Pendente", "", "", ""];
+  const nv = h.slice().reverse(), s = statusTrat(x);
+  return [ST_NOME[s], s !== "pend" ? planoMes(x.l) : "", dataHora(nv[0].em), nv.map((r) => dataHora(r.em) + " – " + (r.plano ? "[" + r.plano + "] " : "") + r.txt + (r.por ? " (" + r.por + ")" : "")).join("\n")];
+}
+async function lerTratativas(r) {
+  const its = r.arquivos.filter((a) => /(^|\/)tratativas_condominios\.json$/i.test(String(a.nome).replace(/\\/g, "/")));
+  TR_LOCAL = r.gravavel === false; TR = { versao: 1, lig: {} }; TR_CAM = TR_PADRAO;
+  if (its[0]) {
+    TR_CAM = its[0].nome;
+    try { const tx = new TextDecoder("utf-8").decode(await pasta.lerConteudo(its[0])); if (tx.trim()) TR = JSON.parse(tx); TR.lig = TR.lig || {}; }
+    catch (e) { aviso('Não consegui ler "' + TR_CAM + '": as tratativas não aparecem. ' + (e.message || e), true); }
+  }
+  if (TR_LOCAL) { try { const loc = JSON.parse(lsGet("tratativas") || "null"); if (loc && loc.lig) Object.assign(TR.lig, loc.lig); } catch (e) { /* nada */ } }
+}
+function abreTrat(l, msg) {
+  const x = R.L.find((y) => y.l === l); if (!x) return; TRAT_X = x;
+  const h = histTrat(l).slice().reverse(), ven = x.fr.filter((f) => f[3] === 0).map((f) => f[1].slice(8, 10) + "/" + f[1].slice(5, 7));
+  $("tratH").textContent = x.c || "(sem nome)";
+  $("tratN").innerHTML = `Ligação <b>${esc(x.l)}</b> · ${esc(cap(x.ci))} · ${nf.format(x.eco)} economias · débito vencido <b>${brl(x.dv)}</b>${ven.length ? " · venc. " + ven.join(" e ") : ""} &nbsp;${chipTrat(x).replace("<button", '<span').replace("</button>", "</span>")}`;
+  $("tratB").innerHTML = `<div class="planos" role="radiogroup" aria-label="Plano de ação"><span>Plano de ação</span>${PLANOS.map((p) => `<button type="button" class="plano" data-plano="${p}" role="radio" aria-checked="false">${p}</button>`).join("")}</div>
+<label for="tTxt">Nova tratativa</label><textarea id="tTxt" rows="3" placeholder="Ex.: falei com o síndico, prometeu pagar a fatura de novembro até 20/12."></textarea>
+<div class="g2"><div><label for="tQuem">Seu nome</label><input id="tQuem" value="${esc(QUEM)}"></div><div style="display:flex;align-items:flex-end;gap:10px"><button type="button" class="btn" id="tSalva">Salvar tratativa</button><span class="msg${msg && msg.erro ? " erro" : ""}" id="tMsg" role="status">${msg ? esc(msg.txt) : ""}</span></div></div>
+<h3>Histórico (todos os meses)</h3><p class="nota">O status de ${esc(ab(mesTrat()))}/${esc(mesTrat().slice(2, 4))} (mês atual da janela) considera só as tratativas registradas nesse mês, marcadas em laranja.</p>
+${h.length ? `<ol class="th">${h.map((r) => `<li class="${mesLocal(r.em) === mesTrat() ? "mes" : ""}"><time>${dataHora(r.em)}</time>${r.plano ? `<span class="pl">${esc(r.plano)}</span>` : ""}${r.por ? `<em>${esc(r.por)}</em>` : ""}${r.deb != null ? `<em>débito na hora: ${brl(r.deb)}</em>` : ""}<p>${esc(r.txt)}</p></li>`).join("")}</ol>` : '<p class="nota">Nenhuma tratativa registrada ainda.</p>'}
+<p class="nota">As tratativas ficam em <code>${esc(TR_LOCAL ? "este navegador (modo alternativo)" : TR_CAM.replace(/\//g, "\\"))}</code>${TR_LOCAL ? "" : ", na pasta conectada, e valem para todos que usam a mesma pasta"}.</p>`;
+  const d = $("dlgTrat"); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute("open", "");
+}
+async function salvarTrat() {
+  const x = TRAT_X, txt = $("tTxt").value.trim(), sel = document.querySelector("#tratB .plano[aria-checked=true]"), plano = sel ? sel.dataset.plano : "";
+  if (!plano || !txt) { $("tMsg").textContent = !plano ? "Escolha o plano de ação antes de salvar." : "Escreva a tratativa antes de salvar."; $("tMsg").classList.add("erro"); return; }
+  QUEM = $("tQuem").value.trim(); lsSet("quem", QUEM);
+  const reg = { em: new Date().toISOString(), plano, txt, deb: Math.round((x.dv || 0) * 100) / 100, por: QUEM };
+  const aplica = (d) => { d.versao = 1; d.lig = d.lig || {}; const k = String(x.l); d.lig[k] = d.lig[k] || { nome: x.c, hist: [] }; d.lig[k].nome = x.c; d.lig[k].hist.push(reg); return d; };
+  $("tSalva").disabled = true;
+  try {
+    if (!TR_LOCAL && pasta) TR = await pasta.atualizarJson(TR_CAM, aplica);
+    else { TR = aplica(TR); lsSet("tratativas", JSON.stringify(TR)); }
+    redesenha(); if (DLG && $("dlgLista").open) drawLista();
+    abreTrat(x.l, { txt: "Tratativa salva." });
+  } catch (e) { console.error(e); abreTrat(x.l, { txt: "Não gravou: " + (e && e.message || e), erro: true }); }
+}
+// radar das tratativas: barra cinza/laranja/verde e popup com as 3 abas
+function radarTrat() {
+  const U = filtrado(), ord = U.filter((x) => x.dv > 0).sort((a, b) => b.dv - a.dv);
+  const pend = ord.slice(0, 30).filter((x) => statusTrat(x) === "pend");
+  const and = U.filter((x) => statusTrat(x) === "and").sort((a, b) => b.dv - a.dv);
+  const rec = U.filter((x) => statusTrat(x) === "rec").sort((a, b) => (debTr(b) || 0) - (debTr(a) || 0));
+  return { pend, and, rec };
+}
+const debTr = (x) => { const h = histMes(x.l).find((r) => r.deb != null); return h ? h.deb : null; };
+function barraTrat() {
+  const r = radarTrat(), T = r.pend.length + r.and.length + r.rec.length || 1, seg = [["pend", r.pend.length, "pendentes"], ["and", r.and.length, "em andamento"], ["rec", r.rec.length, "recuperados"]];
+  return `<button type="button" class="tbar" id="tBar" title="Radar das tratativas de ${esc(ab(mesTrat()))}: clique para ver as listas">
+<span class="tb-l">${seg.map(([k, n]) => `<span style="flex:${n} 0 0" class="${k}"></span>`).join("")}</span>
+<span class="tb-t">${seg.map(([k, n, s]) => `<b class="${k}">● ${nf.format(n)} ${s}</b>`).join("")}<small>tratativas de ${esc(ab(mesTrat()))}/${esc(mesTrat().slice(2, 4))} · pendentes = top 30 por débito sem tratativa no mês</small></span></button>`;
+}
+function abreRadarTrat(k) {
+  const r = radarTrat(), A = { rec: ["Recuperados", r.rec], and: ["Em andamento", r.and], pend: ["Pendentes", r.pend] }, L = A[k][1], m = ab(mesTrat());
+  const cols = [["#", (x, j) => `<td class="num" style="color:var(--muted)">${j + 1}</td>`], ["Condomínio", nomeCel], ["Ligação", (x) => `<td class="lg">${esc(x.l)}</td>`], ["Cidade", (x) => `<td>${esc(cap(x.ci))}</td>`],
+    ["Pagou", (x) => `<td style="white-space:nowrap">${chipsX(x)}</td>`]]
+    .concat(k === "rec" ? [["Débito na tratativa", (x) => `<td class="num">${debTr(x) != null ? brl(debTr(x)) : "—"}</td>`, 1]] : [])
+    .concat([["Débito vencido hoje", (x) => `<td class="num"><b>${brl(x.dv)}</b></td>`, 1], ["Última tratativa", (x) => { const h = histTrat(x.l); return `<td>${h.length ? dataHora(h[h.length - 1].em) : "—"}</td>`; }], ["Tratativa", celTrat]]);
+  abreLista({ L, cols, titulo: "Tratativas de " + m + " · " + A[k][0],
+    nota: { rec: `Condomínios com tratativa em ${m} que já não têm débito vencido.`, and: `Condomínios com tratativa em ${m} que ainda têm débito vencido.`, pend: `Condomínios do top 30 por débito vencido (com os filtros da tela) sem tratativa registrada em ${m}.` }[k],
+    chips: ["rec", "and", "pend"].map((c) => `<button type="button" class="chip" data-trg="${c}" aria-pressed="${c === k}">${A[c][0]} <em>${nf.format(A[c][1].length)}</em></button>`).join(""),
+    arq: "tratativas_condominios_" + mesTrat() + "_" + slug(A[k][0]) + ".xlsx", aba: A[k][0], extra: { h: ["Ranking", "Status"], f: (x, j) => [j + 1, A[k][0]] } });
 }
 
 /* ---------------- exportação ---------------- */
 function linhaBase(x) {
   const a = aval(x);
   return [Number(x.l) || x.l, x.c, PROB_NOME[probEf(x)], MOT[x.mo] || x.fo || "", x.cat, x.sub, x.ut, x.eco, x.doc, x.mc, x.cu, cap(x.ci), cap(x.ba), x.en || "", x.fm || null, x.am || null,
-    a ? ({ sim: "É condomínio", nao: "Não é", duvida: "Em dúvida" }[a.s] || "") : "", a ? a.obs || "" : ""];
+    a ? ({ sim: "É condomínio", nao: "Não é", duvida: "Em dúvida" }[a.s] || "") : "", a ? a.obs || "" : ""].concat(celulasTrat(x));
 }
-const CAB_BASE = ["Ligação", "Nome", "Probabilidade", "Motivo", "Categoria", "Subcategoria", "Utilização", "Economias", "Documento", "Carteira", "Curva", "Cidade", "Bairro", "Endereço", "Média faturamento (R$)", "Média arrecadação (R$)", "Avaliação", "Observação"];
+const CAB_BASE = ["Ligação", "Nome", "Probabilidade", "Motivo", "Categoria", "Subcategoria", "Utilização", "Economias", "Documento", "Carteira", "Curva", "Cidade", "Bairro", "Endereço", "Média faturamento (R$)", "Média arrecadação (R$)", "Avaliação", "Observação", "Status da tratativa", "Plano de ação", "Data da última tratativa", "Tratativas (mais nova primeiro)"];
 function cabPag() {
   const h = P.meses.map((m) => "Pagou em " + ab(m));
   P.meses.forEach((m) => h.push("Valor pago em " + ab(m) + " (R$)"));
@@ -280,7 +370,7 @@ function abreRec(g) {
   const cols = [["#", (x, j) => `<td class="num" style="color:var(--muted)">${j + 1}</td>`], ["Condomínio", nomeCel], ["Ligação", (x) => `<td class="lg">${esc(x.l)}</td>`], ["Cidade", (x) => `<td>${esc(cap(x.ci))}</td>`],
     ["Econ.", (x) => `<td class="num">${nf.format(x.eco)}</td>`, 1], ["Pagou em " + a0, (x) => `<td class="num">${brl(x.vm[0])}</td>`, 1]]
     .concat(g === 2 ? [["Débito vencido", (x) => `<td class="num"><b>${brl(x.dv)}</b></td>`, 1]] : [["Faturas pagas (NF)", (x) => `<td class="num">${nf.format(x.nf)}</td>`, 1], ["Valor recuperado", (x) => `<td class="num"><b>${brl(x.rp)}</b></td>`, 1], ["Débito vencido", (x) => `<td class="num">${brl(x.dv)}</td>`, 1]])
-    .concat([["Saldo de contas", (x) => `<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td>`, 1]]);
+    .concat([["Tratativa", celTrat], ["Saldo de contas", (x) => `<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td>`, 1]]);
   abreLista({ g, L, cols, titulo: ["Condomínios recuperados em ", "Pagaram parte das pendências em ", "Ainda não pagaram em "][g] + a2,
     nota: nf.format(L.length) + " condomínios · " + brl(tot) + (g === 2 ? " de débito vencido. Pagaram em " + a0 + ", não pagaram em " + P.nomes[1] + " nem em " + a2 + "." : " pagos em pendências (referências anteriores a " + a2 + ")."),
     chips: [0, 1, 2].map((k) => `<button type="button" class="chip" data-recg="${k}" aria-pressed="${k === g}">${["Recuperaram", "Pagaram parte", "Ainda não pagaram"][k]}</button>`).join(""),
@@ -310,7 +400,7 @@ function drawCad() {
     const u = CAD_UI[s.c.id] || (CAD_UI[s.c.id] = { q: "", top: 10, open: false });
     return `<details class="card full accs" id="cv${i}"${u.open ? " open" : ""}><summary><div class="sh"><h2>${esc(s.c.nome)}</h2><div class="ss">${nf.format(s.L.length)} ligações · ${nf.format(soma(s.L, (x) => x.eco))} economias · ${mi(soma(s.L, (x) => x.dvH))} de débito vencido · ${esc(s.c.desc)}</div><div class="rz">${porCidade(s.L) || "—"}</div></div><div class="acts"><button type="button" class="xbtn" data-cx="${i}">Exportar em Excel</button>${TG()}</div></summary>
 <div class="tools"><input type="search" data-cq="${i}" value="${esc(u.q)}" placeholder="Buscar nome, ligação ou bairro" aria-label="Buscar"></div>
-<div class="tw"><table><thead><tr><th>#</th><th>Nome</th><th>Ligação</th><th>Cidade</th><th>Categoria</th><th class="num">Econ.</th><th>Documento</th><th class="num">Média fat.</th><th class="num">Débito vencido</th><th>Avaliação</th></tr></thead><tbody id="cvb${i}"></tbody></table></div>
+<div class="tw"><table><thead><tr><th>#</th><th>Nome</th><th>Ligação</th><th>Cidade</th><th>Categoria</th><th class="num">Econ.</th><th>Documento</th><th class="num">Média fat.</th><th class="num">Débito vencido</th><th>Tratativa</th><th>Avaliação</th></tr></thead><tbody id="cvb${i}"></tbody></table></div>
 <div class="more"><span id="cvc${i}"></span><button type="button" class="xbtn ghost sm" data-cmais="${i}">Mostrar mais 20</button></div><div class="msg" id="cvm${i}" role="status"></div></details>`;
   }).join("");
   CS.forEach((_, i) => drawCadView(i));
@@ -319,8 +409,8 @@ const avBtns = (x) => { const a = aval(x), s = a ? a.s : ""; return `<span class
 function listaCad(i) { const s = CS[i], q = CAD_UI[s.c.id].q.toLowerCase(); return s.L.filter((x) => !q || (x.c + " " + x.l + " " + x.ba).toLowerCase().includes(q)); }
 function drawCadView(i) {
   const L = listaCad(i), u = CAD_UI[CS[i].c.id], n = Math.min(u.top, L.length);
-  $("cvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td class="lg">${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td>${esc(x.cat)}<small>${esc(x.ut)}</small></td><td class="num">${nf.format(x.eco)}</td><td>${esc(x.doc)}</td><td class="num">${x.fm ? neg(x.fm, brl(x.fm)) : "—"}</td><td class="num">${x.dvH ? "<b>" + brl(x.dvH) + "</b>" : "—"}</td><td>${avBtns(x)}</td></tr>`).join("")
-    || `<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">Nada aqui com os filtros atuais.</td></tr>`;
+  $("cvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td class="lg">${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td>${esc(x.cat)}<small>${esc(x.ut)}</small></td><td class="num">${nf.format(x.eco)}</td><td>${esc(x.doc)}</td><td class="num">${x.fm ? neg(x.fm, brl(x.fm)) : "—"}</td><td class="num">${x.dvH ? "<b>" + brl(x.dvH) + "</b>" : "—"}</td>${celTrat(x)}<td>${avBtns(x)}</td></tr>`).join("")
+    || `<tr><td colspan="11" style="padding:24px;text-align:center;color:var(--muted)">Nada aqui com os filtros atuais.</td></tr>`;
   $("cvc" + i).textContent = L.length ? `${n} de ${nf.format(L.length)}, do maior débito vencido para o menor (depois, maior faturamento médio).` : "";
   document.querySelector(`[data-cmais="${i}"]`).hidden = n >= L.length;
 }
@@ -338,7 +428,7 @@ ${it("Documento", esc(x.doc))}${it("Carteira · curva", esc(x.mc) + " · " + esc
 ${it("Cidade · bairro", esc(cap(x.ci)) + " · " + esc(cap(x.ba)))}${it("Endereço", esc(x.en))}${it("Situação da ligação", esc(x.sl))}
 ${it("Média faturamento", x.fm ? neg(x.fm, brl(x.fm)) : "")}${it("Média arrecadação", x.am ? neg(x.am, brl(x.am)) : "")}${it("Pagou", P.meses.length ? chipsX(x) : "")}
 ${P.refs.map((r, k) => it("Fatura " + r, x.fr[k][0] === null ? "sem fatura" : brl(x.fr[k][0]) + " · " + RST[x.fr[k][3]] + (x.fr[k][3] === 0 ? " · aberto " + brl(x.fr[k][2]) : "") + ((x.fr[k][4] || []).length ? " · pago em " + x.fr[k][4].map((p) => ab(p[0]) + " " + brl(p[1])).join(", ") : ""))).join("")}
-${it("Saldo de contas", P.temSdc ? brl(x.sd) + (x.nc ? " · " + x.nc + " contas" : "") : "")}${it("Débito vencido", "<b>" + brl(x.dv) + "</b>")}</dl>
+${it("Saldo de contas", P.temSdc ? brl(x.sd) + (x.nc ? " · " + x.nc + " contas" : "") : "")}${it("Débito vencido", "<b>" + brl(x.dv) + "</b>")}${it("Tratativa", chipTrat(x))}</dl>
 <div class="fb"><h3>É condomínio?</h3>
 <div class="av"><button type="button" class="sim" data-fs="sim" aria-pressed="${a.s === "sim"}">É condomínio</button><button type="button" class="nao" data-fs="nao" aria-pressed="${a.s === "nao"}">Não é</button><button type="button" class="dv" data-fs="duvida" aria-pressed="${a.s === "duvida"}">Em dúvida</button><button type="button" data-fs="">Limpar</button></div>
 <div class="g2"><div><label for="fNome">Nome correto (se for diferente)</label><input id="fNome" value="${esc(a.nome || "")}"></div><div><label for="fCnpj">CNPJ (se souber)</label><input id="fCnpj" value="${esc(a.cnpj || "")}" inputmode="numeric"></div></div>
@@ -404,6 +494,7 @@ function regras() {
 <li>Visões exclusivas pelo padrão de pagamento; nas visões "Parou em ${esc(P.nomes[2] || "M")}" e "Pagou só ${esc(P.nomes[1] || "M-1")}" só entra quem já tem a fatura do mês vencida e em aberto.</li>
 <li>Ordem dos cards: primeiro quem não paga (sem pagamento nos 3 meses, parou de pagar), depois quem pula pagamento, e por último quem voltou a pagar ou paga todo mês. O card clicado escolhe a lista.</li>
 <li>Referências puladas: cada pagamento é ligado à referência que ele quita pelas colunas Mês e Ano (C e D) do Acomp. de Arrecadação. Na fatura aparece em que mês ela foi paga ("paga em dez"), e nas visões de quem voltou a pagar o resumo conta quem pagou referências atrasadas e quem pagou depois a fatura do mês pulado.</li>
+<li>Tratativas: clique no status (Pendente / Em andamento / Recuperado) em qualquer lista para registrar, escolhendo um plano de ação (Contato, Visita, Corte, Acordo ou Previsão) e escrevendo o texto. Ficam em <code>ANL_CONDOMINOS\\tratativas_condominios.json</code>, na pasta conectada, com data, hora, quem registrou e o débito vencido na hora. O status vale para o mês atual da janela: Pendente = sem tratativa no mês; Em andamento = com tratativa no mês e débito vencido; Recuperado = com tratativa no mês e sem débito vencido. A barra do Radar conta os pendentes entre os 30 maiores débitos (com os filtros da tela).</li>
 <li>Vários arquivos de arrecadação do mesmo mês (ex.: "26.12 - Acomp. de Arrecadação R1" e "R4") são somados.</li>
 <li>Recuperação: quem pagou em ${esc(P.abrev[0] || "M-2")} e não pagou em ${esc(P.abrev[1] || "M-1")}. Recuperou = pagou em ${esc(P.abrev[2] || "M")} e está sem débito; pagou parte = pagou e ainda deve; ainda não pagou = sem pagamento e com débito. Valor recuperado = pagamentos em ${esc(P.abrev[2] || "M")} de referências anteriores.</li></ul>`;
 }
@@ -554,6 +645,11 @@ document.addEventListener("click", async (e) => {
   const t = e.target;
   const aba = t.closest("#abas [data-aba]"); if (aba) { mostraAba(aba.dataset.aba, 1); return; }
   if (t.closest("#jBtn")) { abreJanela(); return; }
+  const tb = t.closest("[data-trat]"); if (tb) { abreTrat(tb.dataset.trat); return; }
+  if (t.closest("#tBar")) { abreRadarTrat("pend"); return; }
+  const trg = t.closest("[data-trg]"); if (trg) { abreRadarTrat(trg.dataset.trg); return; }
+  const pl = t.closest("#tratB .plano"); if (pl) { document.querySelectorAll("#tratB .plano").forEach((b) => b.setAttribute("aria-checked", b === pl)); return; }
+  if (t.id === "tSalva") { await salvarTrat(); return; }
   const jm = t.closest("[data-jm]"); if (jm) { JSEL = +jm.dataset.jm; drawJanela(); return; }
   if (t.id === "jUlt") { JSEL = R.per.todos.length - 1; if (!Motor.atuaisPossiveis(R.per).includes(JSEL)) JSEL = FIM; drawJanela(); return; }
   if (t.id === "jAplica") { $("dlgJan").close(); aplicaJanela(JSEL); return; }
@@ -569,7 +665,7 @@ document.addEventListener("click", async (e) => {
   const rm = t.closest("[data-rmais]"); if (rm) { const i = +rm.dataset.rmais; RS_UI[RS[i].v.id].top += 20; drawView(i); return; }
   const cm = t.closest("[data-cmais]"); if (cm) { const i = +cm.dataset.cmais; CAD_UI[CS[i].c.id].top += 20; drawCadView(i); return; }
   const rg = t.closest("[data-recg]"); if (rg && !rg.disabled) { abreRec(+rg.dataset.recg); return; }
-  if (t.id === "dlgListaXl") { exporta(DLG.arq, DLG.aba, DLG.L, $("dlgListaM"), { h: ["Ranking", "Situação em " + P.abrev[2]], f: (x, j) => [j + 1, DLG.aba] }); return; }
+  if (t.id === "dlgListaXl") { exporta(DLG.arq, DLG.aba, DLG.L, $("dlgListaM"), DLG.extra || { h: ["Ranking", "Situação em " + P.abrev[2]], f: (x, j) => [j + 1, DLG.aba] }); return; }
   if (t.id === "dlgListaMais") { DLG.top += 30; drawLista(); return; }
   const fi = t.closest("[data-ficha]"); if (fi) { abreFicha(fi.dataset.ficha); return; }
   const av = t.closest("[data-av]");
@@ -640,7 +736,7 @@ async function processa(r) {
       console.info("Bases lidas em", (Date.now() - t0) / 1000, "s");
       cacheGravar(chave, res);
     }
-    await lerAjustes(r);
+    await lerAjustes(r); await lerTratativas(r);
     R = res;
     Motor.janela(R, R.per.todos.length - 1); R.L.forEach((x) => { x.dvH = x.dv; }); // débito de hoje, usado no Cadastro
     const fimSalvo = R.per.todos.indexOf(lsGet("fim") || "");

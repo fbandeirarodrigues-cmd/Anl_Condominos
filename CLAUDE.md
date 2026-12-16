@@ -10,7 +10,7 @@ no mesmo padrão do projeto DRE_ARREC.
 - Versões marcantes podem ser congeladas em `versoes/<nome>/` com `tools/congelar-versao.sh <nome>`.
 
 ## Dados: nunca entram no repositório
-- Não commitar planilhas, CSVs, HTML gerados com dados nem a pasta `Historico_painel/` (já no `.gitignore`).
+- Não commitar planilhas, CSVs, os JSON de avaliações e tratativas, HTML gerados com dados nem a pasta `Historico_painel/` (já no `.gitignore`).
 - Não escrever o caminho completo do OneDrive (contém o nome de usuário); usar só `HOST_BASES\ANL_CONDOMINOS`.
 - As bases são lidas só no navegador, pela pasta conectada (skill `conectar-pasta`, escopo `anl_condominos`).
 
