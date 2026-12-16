@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.4.1";
+const VERSAO_PAINEL = "0.5.0";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "ANL_CONDOMINOS/ajustes_condominios.json";
 
@@ -106,20 +106,23 @@ function drawRadarTudo(U) {
   const dvTot = soma(U, (x) => x.dv);
   $("rnote").innerHTML = "Arrecadação de <b>" + P.abrev.join(", ") + "</b>" + (P.corte ? " (pagamentos até " + esc(P.corte) + ")" : "") +
     (P.refs.length ? " · faturas <b>" + P.refs.join(" e ") + "</b>" : "") + (P.temSdc && P.sdcData ? " · Saldo de contas de <b>" + esc(P.sdcData.slice(0, 5)) + "</b>" : "") + " · quem quitou tudo sai do radar.";
-  $("rcards").innerHTML = RS.map((s, i) => `<button type="button" class="rc ${s.v.cls || ""}" data-rv="${i}"><div class="l">${i + 1}. ${esc(s.v.nome)}${chips(s.v.pat)}</div>${cardV(s.L.length, soma(s.L, (x) => x.dv))}<div class="s">${pct(soma(s.L, (x) => x.dv), dvTot)} do débito vencido · ${nf.format(soma(s.L, (x) => x.eco))} economias</div><div class="d">${esc(s.v.desc)}</div></button>`).join("");
-  $("rviews").innerHTML = RS.map((s, i) => {
-    const v = s.v, cids = [...new Set(s.L.map((x) => x.ci))].sort();
+  let si = RS.findIndex((s) => s.v.id === RSEL); if (si < 0) { si = 0; RSEL = RS[0].v.id; }
+  $("rcards").innerHTML = RS.map((s, i) => `<button type="button" class="rc ${s.v.cls || ""}${i === si ? " sel" : ""}" data-rv="${i}" aria-pressed="${i === si}" title="Mostrar esta visão na lista abaixo"><div class="l">${i + 1}. ${esc(s.v.nome)}${chips(s.v.pat)}</div>${cardV(s.L.length, soma(s.L, (x) => x.dv))}<div class="s">${pct(soma(s.L, (x) => x.dv), dvTot)} do débito vencido · ${nf.format(soma(s.L, (x) => x.eco))} economias</div><div class="d">${esc(s.v.desc)}</div></button>`).join("");
+  // uma só lista, fixa, com a visão do card selecionado
+  $("rviews").innerHTML = [RS[si]].map((s) => {
+    const i = si, v = s.v, cids = [...new Set(s.L.map((x) => x.ci))].sort();
     const old = RS_UI[v.id] || (RS_UI[v.id] = { q: "", cid: "", top: 10, open: false });
-    return `<details class="card full accs" id="rv${i}"${old.open ? " open" : ""}><summary><div class="sh"><h2 class="vh">${i + 1}. ${esc(v.nome)}${v.tag ? `<span class="tag pr">${v.tag}</span>` : ""}${chips(v.pat)}</h2>
+    return `<div class="card full accs fixa" id="rv${i}"><div class="sum"><div class="sh"><h2 class="vh">${i + 1}. ${esc(v.nome)}${v.tag ? `<span class="tag pr">${v.tag}</span>` : ""}${chips(v.pat)}</h2>
 <div class="ss">${nf.format(s.L.length)} condomínios · ${mi(soma(s.L, (x) => x.dv))} de débito vencido · ${nf.format(soma(s.L, (x) => x.eco))} economias · ${nf.format(s.L.filter((x) => x.dv >= 5000).length)} acima de R$ 5 mil${s.exN ? ` · <span title="Têm esse padrão de pagamento, mas não entram na lista">${nf.format(s.exN)} ${esc(v.ex)}</span>` : ""}</div>
-<div class="rz">${porCidade(s.L) || "—"}</div></div><div class="acts"><button type="button" class="xbtn" data-rx="${i}">Exportar em Excel</button>${TG()}</div></summary>
+<div class="rz">${porCidade(s.L) || "—"}</div></div><div class="acts"><button type="button" class="xbtn" data-rx="${i}">Exportar em Excel</button></div></div>
 <div class="tools"><input type="search" data-rq="${i}" value="${esc(old.q)}" placeholder="Buscar condomínio, ligação ou bairro" aria-label="Buscar"><select data-rcid="${i}" aria-label="Cidade"><option value="">Todas as cidades</option>${cids.map((c) => `<option${c === old.cid ? " selected" : ""} value="${esc(c)}">${esc(cap(c))}</option>`).join("")}</select></div>
 <div class="tw"><table><thead><tr><th>#</th><th>Condomínio</th><th>Ligação</th><th>Cidade</th><th class="num">Econ.</th><th>Pagou</th>${P.refs.map((r) => `<th class="num">Fatura ${esc(r)}</th>`).join("")}<th class="num">Saldo de contas</th><th class="num">Débito vencido</th></tr></thead><tbody id="rvb${i}"></tbody></table></div>
-<div class="more"><span id="rvc${i}"></span><button type="button" class="xbtn ghost sm" data-rmais="${i}">Mostrar mais 20</button></div><div class="msg" id="rvm${i}" role="status"></div></details>`;
+<div class="more"><span id="rvc${i}"></span><button type="button" class="xbtn ghost sm" data-rmais="${i}">Mostrar mais 20</button></div><div class="msg" id="rvm${i}" role="status"></div></div>`;
   }).join("");
-  RS.forEach((_, i) => drawView(i));
+  drawView(si);
 }
 const RS_UI = {};
+let RSEL = lsGet("rsel") || "";
 const RST = ["vencida", "vence hoje", "a vencer", "quitada", "zerada", "sem fatura"];
 function listaView(i) {
   const s = RS[i], u = RS_UI[s.v.id], q = u.q.toLowerCase();
@@ -483,7 +486,6 @@ function redesenha() {
   mostraAba(ABA);
 }
 function lembraAbertos() {
-  RS.forEach((s, i) => { const d = $("rv" + i); if (d && RS_UI[s.v.id]) RS_UI[s.v.id].open = d.open; });
   CS.forEach((s, i) => { const d = $("cv" + i); if (d && CAD_UI[s.c.id]) CAD_UI[s.c.id].open = d.open; });
 }
 let ABA = lsGet("aba") || "radar";
@@ -507,7 +509,7 @@ document.addEventListener("click", async (e) => {
   const fp = t.closest("[data-fp]");
   if (fp) { const k = fp.dataset.fp; if (F.prob.has(k)) F.prob.delete(k); else F.prob.add(k); lsSet("prob", [...F.prob].join(",")); redesenha(); return; }
   if (t.closest("summary .acts .xbtn")) e.preventDefault();
-  const rv = t.closest("[data-rv]"); if (rv) { const d = $("rv" + rv.dataset.rv); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  const rv = t.closest("[data-rv]"); if (rv) { RSEL = RS[+rv.dataset.rv].v.id; lsSet("rsel", RSEL); drawRadarTudo(filtrado()); return; }
   const cv = t.closest("[data-cv]"); if (cv) { const d = $("cv" + cv.dataset.cv); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   const rx = t.closest("[data-rx]");
   if (rx) { const i = +rx.dataset.rx, s = RS[i], u = RS_UI[s.v.id]; exporta("condominios_radar_" + slug(s.v.nome) + (u.cid ? "_" + slug(u.cid) : "") + ".xlsx", "Visão " + s.v.id, listaView(i), $("rvm" + i), { h: ["Ranking (débito)"], f: (x, j) => [j + 1] }); return; }
