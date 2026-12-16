@@ -39,3 +39,8 @@ Os **dados** não entram no repositório.
 
 ## 0.4.1 — 15/12/2026
 - Popup dos meses sem barra de rolagem: a tabela se ajusta à largura e os nomes de arquivo quebram linha.
+
+## 0.5.0 — 16/12/2026
+- Radar de fuga mais simples: uma só lista fixa, com os 10 maiores débitos e a mesma estrutura de antes (busca, cidade,
+  "Mostrar mais" e Excel). Os cards das visões viram seletores: o card clicado fica destacado e troca a lista. O painel lembra
+  a última visão escolhida.
