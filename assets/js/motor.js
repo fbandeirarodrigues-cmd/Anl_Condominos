@@ -282,6 +282,13 @@
       arqMes: Object.fromEntries(T.map((m) => [m, arrUsa.filter((x) => x.mes === m).map((x) => nomeArq(x.it))])),
       arqCic: Object.fromEntries(CIC.map((c) => [c, fatUsa.filter((x) => x.ciclo === c).map((x) => nomeArq(x.it))])),
       bd: { nome: nomeArq(BD.it), mod: md(BD.it), total: bm.total, leste: bm.leste, semSup: bm.semSup, semDoc: bm.semDoc },
+      // arquivos lidos, com a data de gravação (para a faixa "Atualizar bases")
+      bases: {
+        bd: [{ nome: nomeArq(BD.it), mod: BD.it.modificado ? +new Date(BD.it.modificado) : 0 }],
+        arr: id.arr.map((x) => ({ nome: nomeArq(x.it), mes: x.mes, mod: x.it.modificado ? +new Date(x.it.modificado) : 0 })),
+        fat: id.fat.map((x) => ({ nome: nomeArq(x.it), ciclo: x.ciclo, mod: x.it.modificado ? +new Date(x.it.modificado) : 0 })),
+        sdc: S ? [{ nome: nomeArq(S.it), mod: S.it.modificado ? +new Date(S.it.modificado) : 0 }] : [],
+      },
       arqs: [
         { tipo: "bd", rot: "Base de matrículas", nome: nomeArq(BD.it), mod: md(BD.it) },
         ...(ult ? [{ tipo: "arr", rot: "Arrecadação " + AB[+ult.slice(5) - 1], nome: arrUsa.filter((x) => x.mes === ult).map((x) => nomeArq(x.it)).join(", "),
@@ -322,12 +329,14 @@
       let pm = 0; iW.forEach((k, i) => { if (r.pm & (1 << k)) pm |= 1 << i; });
       let ab = 0;
       const fr = REFS.map((c) => {
-        const f = r.fat[c]; if (!f) return [null, "", 0, 5];
+        const f = r.fat[c]; if (!f) return [null, "", 0, 5, []];
+        // pagamentos desta referência (colunas Mês e Ano da arrecadação), em qualquer mês até o fim da janela
         const pr = r.pr[c], pago = pr ? pr.reduce((a, v, k) => a + (k <= fi ? v : 0), 0) : 0;
+        const pe = pr ? pr.map((v, k) => [T[k], r2(v)]).filter((p, k) => k <= fi && p[1] > 0) : [];
         const y = r2(Math.max(0, f[0] - pago)), v = f[1];
         const t = f[0] <= TOL ? 4 : y <= TOL ? 3 : ultimo ? (v < pos ? 0 : v === pos ? 1 : 2) : (v && v <= pos ? 0 : 2);
         if (t === 0) ab += y;
-        return [f[0], v, y, t];
+        return [f[0], v, y, t, pe];
       });
       const s = usaSdc && r.sd ? r.sd : null, sd = s ? s[0] : 0;
       Object.assign(x, { pm, vm: iW.map((k) => r.vm[k] || 0), rp: r.rp[fi] || 0, nf: r.nf[fi] || 0, fr, ab: r2(ab),
@@ -343,7 +352,7 @@
     const id = await identificar(arquivos);
     const it = [...id.bd.slice(0, 1), ...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
     const h = hoje || new Date();
-    return [dia(h), "cd2"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [dia(h), "cd3"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.Motor = { montar, janela, atuaisPossiveis, mesAnt, mesSeg, identificar, assinatura, candidato, ehAjustes, ehBdXlsx, ehSdcXlsx, MESES, AB };

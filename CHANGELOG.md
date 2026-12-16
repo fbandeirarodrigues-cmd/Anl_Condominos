@@ -48,3 +48,12 @@ Os **dados** não entram no repositório.
 ## 0.5.1 — 16/12/2026
 - Tabelas sem rolagem lateral: as colunas se ajustam à largura da tela e o texto quebra linha (cabeçalhos, nomes, detalhes das
   faturas). O número da ligação e os valores em R$ não se partem.
+
+## 0.6.0 — 16/12/2026
+- Nova ordem dos cards do radar: 1 Sem pagamento nos 3 meses, 2 Parou de pagar, 3 Pulou o mês do meio, 4 Parou no mês atual,
+  5 Pagou só o mês do meio, 6 Voltou a pagar, 7 Pagou os 3 meses. A lista abre no card 1.
+- Conferência das referências puladas pelas colunas Mês e Ano do Acomp. de Arrecadação: cada fatura mostra em que mês foi paga
+  ("paga em dez" / "pagou parte em dez"), o Excel ganha a coluna "Pago em" por referência e o resumo das visões de quem voltou a
+  pagar conta quem pagou referências atrasadas e quem pagou depois a fatura do mês pulado.
+- Faixa de atualização das bases no padrão do DRE_ARREC: sempre abre resumida (título e bolinhas por base); o clique mostra o
+  detalhe de cada base (frequência, arquivos, data de gravação, "atualizar hoje"). Arquivos do mesmo mês (R1, R4) aparecem somados.

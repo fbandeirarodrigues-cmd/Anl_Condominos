@@ -217,3 +217,24 @@ td .pats{flex-wrap:nowrap}
 .jw{color:var(--laranja-tx);font-weight:600}
 .jfoot{display:flex;align-items:center;gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.jfoot .sp{flex:1}.jsel{font-size:13px;color:var(--c3);margin-right:6px}
 .accs.fixa{border-top:3px solid var(--azul)}
+/* faixa "Atualizar bases" (padrão DRE_ARREC) */
+.frescor{position:relative;z-index:1;margin:0 0 12px;padding:3px 10px;border-radius:8px;font-size:12px;font-weight:700}.frescor[hidden]{display:none}
+.fr-resumo{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;cursor:pointer;padding:2px 0}
+.fr-resumo:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+.fr-pontos{display:flex;flex-wrap:wrap;gap:2px 12px;flex:1}
+.fr-p{display:inline-flex;align-items:center;gap:5px;font-weight:500;font-size:11.5px;color:#2B3440;white-space:nowrap}
+.fr-p i{width:8px;height:8px;border-radius:50%;background:#1FA35B;display:inline-block}
+.fr-p.atencao i{background:#E8A21B}.fr-p.velha i,.fr-p.falta i{background:#D33A3F}.fr-p.falta{opacity:.75}
+.fr-seta{font-size:11px;font-weight:600;opacity:.8;white-space:nowrap;margin-left:auto}
+.fr-det{display:flex;flex-wrap:wrap;gap:6px 10px;padding:6px 0 4px;border-top:1px solid rgba(0,0,0,.08);margin-top:3px}
+.frescor.ok{background:#E3F9EC;color:#13663A;border:1px solid #9FE0B9}
+.frescor.atencao{background:#FFF3E0;color:#8A4B00;border:1px solid #FFC98A}
+.frescor.velha{background:#FDE7E8;color:#A3262B;border:1px solid #F4A8AB}
+.fr-tit{margin-right:4px}
+.fr-item{display:inline-flex;align-items:baseline;gap:6px;font-weight:500;padding:3px 10px 3px 8px;border-radius:999px;background:rgba(255,255,255,.65);border:1px solid rgba(0,0,0,.06);color:#2B3440}
+.fr-item i{width:9px;height:9px;border-radius:50%;background:#1FA35B;display:inline-block;align-self:center}
+.fr-item b{font-weight:700}.fr-item em{font-style:normal;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:#6B7480}.fr-item strong{font-weight:700}
+.fr-item.atencao i{background:#E8A21B}.fr-item.atencao strong{color:#8A4B00}
+.fr-item.velha i,.fr-item.falta i{background:#D33A3F}.fr-item.velha strong,.fr-item.falta strong{color:#A3262B}.fr-item.falta{opacity:.8}
+@media print{.frescor{display:none}}
+td small.pe{color:var(--azul);font-weight:600}

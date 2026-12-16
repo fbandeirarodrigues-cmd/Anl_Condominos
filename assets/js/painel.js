@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.5.1";
+const VERSAO_PAINEL = "0.6.0";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "ANL_CONDOMINOS/ajustes_condominios.json";
 
@@ -50,13 +50,13 @@ const filtrado = () => R.L.filter((x) => noUniverso(x) && F.prob.has(probEf(x)) 
 function visoes() {
   const n = P.meses.length, A = P.abrev, N = P.nomes;
   if (n === 3) return [
+    { id: "F", nome: "Sem pagamento nos 3 meses", pat: [0, 0, 0], cls: "prio", tag: "MAIOR DÉBITO", desc: "Nenhum pagamento em " + A.join(", ") + ", com débito vencido", ex: "sem débito vencido" },
     { id: "A", nome: "Parou de pagar", pat: [1, 0, 0], cls: "prio", tag: "PRIORIDADE", desc: "Sem pagamento há 2 meses, com débito vencido", ex: "sem débito vencido" },
     { id: "B", nome: "Pulou " + N[1], pat: [1, 0, 1], desc: "Voltou a pagar em " + A[2] + ", mas ainda tem débito vencido", ex: "quitaram tudo em " + A[2] },
     { id: "C", nome: "Parou em " + N[2], pat: [1, 1, 0], mt: 2, cls: "alerta", desc: "Fatura de " + A[2] + " vencida e não paga", ex: "sem fatura de " + A[2] + " vencida (em dia)" },
     { id: "D", nome: "Pagou só " + N[1], pat: [0, 1, 0], mt: 2, desc: "Não pagou " + A[0] + "; fatura de " + A[2] + " vencida e não paga", ex: "sem fatura de " + A[2] + " vencida (em dia)" },
-    { id: "E", nome: "Pagou os 3 meses", pat: [1, 1, 1], desc: "Paga todo mês, mas acumula débito vencido", ex: "sem débito vencido (em dia)" },
-    { id: "F", nome: "Sem pagamento nos 3 meses", pat: [0, 0, 0], cls: "prio", tag: "MAIOR DÉBITO", desc: "Nenhum pagamento em " + A.join(", ") + ", com débito vencido", ex: "sem débito vencido" },
     { id: "G", nome: "Voltou a pagar", pat: [0, null, 1], cls: "ok", desc: "Não pagou em " + A[0] + ", pagou em " + A[2] + ", mas ainda tem débito", ex: "sem débito vencido" },
+    { id: "E", nome: "Pagou os 3 meses", pat: [1, 1, 1], desc: "Paga todo mês, mas acumula débito vencido", ex: "sem débito vencido (em dia)" },
   ];
   if (n === 2) return [
     { id: "C", nome: "Parou em " + N[1], pat: [1, 0], mt: 1, cls: "alerta", desc: "Fatura de " + A[1] + " vencida e não paga", ex: "em dia" },
@@ -113,13 +113,23 @@ function drawRadarTudo(U) {
     const i = si, v = s.v, cids = [...new Set(s.L.map((x) => x.ci))].sort();
     const old = RS_UI[v.id] || (RS_UI[v.id] = { q: "", cid: "", top: 10, open: false });
     return `<div class="card full accs fixa" id="rv${i}"><div class="sum"><div class="sh"><h2 class="vh">${i + 1}. ${esc(v.nome)}${v.tag ? `<span class="tag pr">${v.tag}</span>` : ""}${chips(v.pat)}</h2>
-<div class="ss">${nf.format(s.L.length)} condomínios · ${mi(soma(s.L, (x) => x.dv))} de débito vencido · ${nf.format(soma(s.L, (x) => x.eco))} economias · ${nf.format(s.L.filter((x) => x.dv >= 5000).length)} acima de R$ 5 mil${s.exN ? ` · <span title="Têm esse padrão de pagamento, mas não entram na lista">${nf.format(s.exN)} ${esc(v.ex)}</span>` : ""}</div>
+<div class="ss">${nf.format(s.L.length)} condomínios · ${mi(soma(s.L, (x) => x.dv))} de débito vencido · ${nf.format(soma(s.L, (x) => x.eco))} economias · ${nf.format(s.L.filter((x) => x.dv >= 5000).length)} acima de R$ 5 mil${atrasadas(s)}${s.exN ? ` · <span title="Têm esse padrão de pagamento, mas não entram na lista">${nf.format(s.exN)} ${esc(v.ex)}</span>` : ""}</div>
 <div class="rz">${porCidade(s.L) || "—"}</div></div><div class="acts"><button type="button" class="xbtn" data-rx="${i}">Exportar em Excel</button></div></div>
 <div class="tools"><input type="search" data-rq="${i}" value="${esc(old.q)}" placeholder="Buscar condomínio, ligação ou bairro" aria-label="Buscar"><select data-rcid="${i}" aria-label="Cidade"><option value="">Todas as cidades</option>${cids.map((c) => `<option${c === old.cid ? " selected" : ""} value="${esc(c)}">${esc(cap(c))}</option>`).join("")}</select></div>
 <div class="tw"><table><thead><tr><th>#</th><th>Condomínio</th><th>Ligação</th><th>Cidade</th><th class="num">Econ.</th><th>Pagou</th>${P.refs.map((r) => `<th class="num">Fatura ${esc(r)}</th>`).join("")}<th class="num">Saldo de contas</th><th class="num">Débito vencido</th></tr></thead><tbody id="rvb${i}"></tbody></table></div>
 <div class="more"><span id="rvc${i}"></span><button type="button" class="xbtn ghost sm" data-rmais="${i}">Mostrar mais 20</button></div><div class="msg" id="rvm${i}" role="status"></div></div>`;
   }).join("");
   drawView(si);
+}
+// conferência das referências puladas: quem voltou a pagar pagou referências antigas? (colunas Mês e Ano da arrecadação)
+function atrasadas(s) {
+  const n = P.meses.length, v = s.v; if (!n || v.pat[n - 1] !== 1) return "";
+  const A = P.abrev[n - 1], com = s.L.filter((x) => x.rp > 0), out = [];
+  out.push(`<span title="Pagamentos em ${esc(A)} de referências anteriores a ${esc(A)} (colunas Mês e Ano do Acomp. de Arrecadação)">${nf.format(com.length)} pagaram referências atrasadas em ${esc(A)} (${mi(soma(com, (x) => x.rp))})</span>`);
+  v.pat.forEach((b, k) => { if (b !== 0 || k === n - 1) return; const j = refDoMes(P.meses[k]); if (j < 0) return;
+    const q = s.L.filter((x) => (x.fr[j][4] || []).some((p) => p[0] > P.meses[k])).length;
+    out.push(`<span title="Fatura da referência ${esc(P.refs[j])} paga depois de ${esc(P.nomes[k])}">${nf.format(q)} pagaram a fatura ${esc(P.refs[j])} depois</span>`); });
+  return " · " + out.join(" · ");
 }
 const RS_UI = {};
 let RSEL = lsGet("rsel") || "";
@@ -130,7 +140,8 @@ function listaView(i) {
 }
 function fcel(f) {
   if (f[0] === null) return '<td class="num" style="color:var(--muted)">—<small>sem fatura</small></td>';
-  return `<td class="num${f[3] === 0 ? " ven" : ""}">${brl(f[0])}<small>${f[3] === 0 ? "vencida · aberto " + brl(f[2]) : RST[f[3]]}${f[1] ? " · " + f[1].slice(8, 10) + "/" + f[1].slice(5, 7) : ""}</small></td>`;
+  const pe = f[4] || [], pg = pe.length ? `<small class="pe" title="${esc(pe.map((p) => ab(p[0]) + ": " + brl(p[1])).join("\n"))}">${f[3] === 3 ? "paga" : "pagou parte"} em ${pe.map((p) => ab(p[0])).join(" e ")}</small>` : "";
+  return `<td class="num${f[3] === 0 ? " ven" : ""}">${brl(f[0])}<small>${f[3] === 0 ? "vencida · aberto " + brl(f[2]) : RST[f[3]]}${f[1] ? " · " + f[1].slice(8, 10) + "/" + f[1].slice(5, 7) : ""}</small>${pg}</td>`;
 }
 const nomeCel = (x) => `<td class="cli"><button type="button" class="lk" data-ficha="${esc(x.l)}">${esc(x.c || "(sem nome)")}</button>${ppTag(x)}${x.tt ? '<span class="tag w" title="O nome no pagamento é diferente do cadastro">TROCA DE TITULAR?</span>' : ""}<small>${esc(cap(x.ba))}${x.mo ? " · " + esc(MOT_CURTO[x.mo] || "") : ""}</small></td>`;
 function drawView(i) {
@@ -151,13 +162,13 @@ const CAB_BASE = ["Ligação", "Nome", "Probabilidade", "Motivo", "Categoria", "
 function cabPag() {
   const h = P.meses.map((m) => "Pagou em " + ab(m));
   P.meses.forEach((m) => h.push("Valor pago em " + ab(m) + " (R$)"));
-  P.refs.forEach((r) => h.push("Fatura " + r + " (R$)", "Em aberto " + r + " (R$)", "Vencimento " + r, "Situação " + r));
+  P.refs.forEach((r) => h.push("Fatura " + r + " (R$)", "Em aberto " + r + " (R$)", "Vencimento " + r, "Situação " + r, "Pago em (ref. " + r + ")"));
   return h.concat(["Saldo de contas (R$)", "Contas vencidas (qtd)", "Débito vencido (R$)", "Pendências pagas em " + (P.abrev[P.abrev.length - 1] || "") + " (R$)"]);
 }
 function linhaPag(x) {
   const r = P.meses.map((_, k) => (pagou(x, k) ? "Sim" : "Não"));
   P.meses.forEach((_, k) => r.push(x.vm[k] || null));
-  x.fr.forEach((f) => r.push(f[0], f[0] === null ? null : f[2], f[1] ? new Date(f[1] + "T12:00:00") : null, RST[f[3]]));
+  x.fr.forEach((f) => r.push(f[0], f[0] === null ? null : f[2], f[1] ? new Date(f[1] + "T12:00:00") : null, RST[f[3]], (f[4] || []).map((p) => ab(p[0]) + " " + nf2.format(p[1])).join("; ")));
   return r.concat([P.temSdc ? x.sd : null, x.nc || null, x.dv, x.rp || null]);
 }
 function planilha(nome, L, extra) {
@@ -326,7 +337,7 @@ function abreFicha(l) {
 ${it("Documento", esc(x.doc))}${it("Carteira · curva", esc(x.mc) + " · " + esc(x.cu))}${it("Medidor", esc(x.md))}
 ${it("Cidade · bairro", esc(cap(x.ci)) + " · " + esc(cap(x.ba)))}${it("Endereço", esc(x.en))}${it("Situação da ligação", esc(x.sl))}
 ${it("Média faturamento", x.fm ? neg(x.fm, brl(x.fm)) : "")}${it("Média arrecadação", x.am ? neg(x.am, brl(x.am)) : "")}${it("Pagou", P.meses.length ? chipsX(x) : "")}
-${P.refs.map((r, k) => it("Fatura " + r, x.fr[k][0] === null ? "sem fatura" : brl(x.fr[k][0]) + " · " + RST[x.fr[k][3]] + (x.fr[k][3] === 0 ? " · aberto " + brl(x.fr[k][2]) : ""))).join("")}
+${P.refs.map((r, k) => it("Fatura " + r, x.fr[k][0] === null ? "sem fatura" : brl(x.fr[k][0]) + " · " + RST[x.fr[k][3]] + (x.fr[k][3] === 0 ? " · aberto " + brl(x.fr[k][2]) : "") + ((x.fr[k][4] || []).length ? " · pago em " + x.fr[k][4].map((p) => ab(p[0]) + " " + brl(p[1])).join(", ") : ""))).join("")}
 ${it("Saldo de contas", P.temSdc ? brl(x.sd) + (x.nc ? " · " + x.nc + " contas" : "") : "")}${it("Débito vencido", "<b>" + brl(x.dv) + "</b>")}</dl>
 <div class="fb"><h3>É condomínio?</h3>
 <div class="av"><button type="button" class="sim" data-fs="sim" aria-pressed="${a.s === "sim"}">É condomínio</button><button type="button" class="nao" data-fs="nao" aria-pressed="${a.s === "nao"}">Não é</button><button type="button" class="dv" data-fs="duvida" aria-pressed="${a.s === "duvida"}">Em dúvida</button><button type="button" data-fs="">Limpar</button></div>
@@ -391,24 +402,64 @@ function regras() {
 <li>Janela: 3 meses seguidos de arrecadação, escolhidos no botão 📅 (padrão: os 3 mais recentes)${P.meses.length ? " (" + P.nomes.join(", ") + ")" : ""}. Pagou no mês = pagamento Quitada / a maior / a menor, com Data Crédito no mês.</li>
 <li>Débito vencido = maior valor entre o Saldo de contas e a soma das faturas da janela vencidas e não pagas (tolerância R$ 0,50). Sem débito vencido, o condomínio sai do radar.</li>
 <li>Visões exclusivas pelo padrão de pagamento; nas visões "Parou em ${esc(P.nomes[2] || "M")}" e "Pagou só ${esc(P.nomes[1] || "M-1")}" só entra quem já tem a fatura do mês vencida e em aberto.</li>
+<li>Ordem dos cards: primeiro quem não paga (sem pagamento nos 3 meses, parou de pagar), depois quem pula pagamento, e por último quem voltou a pagar ou paga todo mês. O card clicado escolhe a lista.</li>
+<li>Referências puladas: cada pagamento é ligado à referência que ele quita pelas colunas Mês e Ano (C e D) do Acomp. de Arrecadação. Na fatura aparece em que mês ela foi paga ("paga em dez"), e nas visões de quem voltou a pagar o resumo conta quem pagou referências atrasadas e quem pagou depois a fatura do mês pulado.</li>
+<li>Vários arquivos de arrecadação do mesmo mês (ex.: "26.12 - Acomp. de Arrecadação R1" e "R4") são somados.</li>
 <li>Recuperação: quem pagou em ${esc(P.abrev[0] || "M-2")} e não pagou em ${esc(P.abrev[1] || "M-1")}. Recuperou = pagou em ${esc(P.abrev[2] || "M")} e está sem débito; pagou parte = pagou e ainda deve; ainda não pagou = sem pagamento e com débito. Valor recuperado = pagamentos em ${esc(P.abrev[2] || "M")} de referências anteriores.</li></ul>`;
 }
 function rodape() {
   $("rodape").innerHTML = `Painel v${VERSAO_PAINEL} · Bases: ${esc(P.fontes.join(", "))}${P.bd ? ` · Base_Mat: ${nf.format(P.bd.leste)} ligações da Leste lidas${P.bd.semSup ? " (sem coluna de superintendência: todas consideradas)" : ""}` : ""}${P.pendentes ? ` · ${nf.format(P.pendentes)} linhas da prévia de faturamento ainda não liberadas (fora do valor)` : ""}.`;
 }
+/* faixa "Atualizar bases" (padrão DRE_ARREC): resumida ao abrir; o clique mostra o detalhe de cada base */
+let FRESCOR_ABERTO = false;
+const isoLocal = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+function duEntre(a, b) { // dias úteis (seg a sex) depois de a até b
+  let n = 0; for (let d = new Date(a + "T12:00:00"); ; ) { d.setDate(d.getDate() + 1); if (isoLocal(d) > b) break; if (d.getDay() % 6) n++; }
+  return n;
+}
+function checkBases() {
+  const B = (R && R.per.bases) || {}, hoje = new Date(), hj = isoLocal(hoje);
+  const dia = (d) => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  const hora = (d) => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const itens = [];
+  const diaria = (nome, L, extra, dica) => {
+    if (!L || !L.length) { itens.push({ nome, freq: "diária", estado: "falta", alerta: "não encontrada", texto: "", arq: [], dica }); return; }
+    const m = Math.max(...L.map((a) => a.mod || 0)), mod = m ? new Date(m) : null, atraso = mod ? duEntre(isoLocal(mod), hj) : null;
+    const estado = atraso == null ? "atencao" : atraso === 0 ? "ok" : atraso === 1 ? "atencao" : "velha";
+    itens.push({ nome, freq: "diária", estado, alerta: atraso >= 2 ? atraso + " dias úteis sem atualizar" : atraso === 1 ? "atualizar hoje" : "",
+      texto: (extra ? extra + " · " : "") + L.length + " arquivo" + (L.length > 1 ? "s" : "") + " · " + (!mod ? "data desconhecida" : isoLocal(mod) === hj ? "salvo hoje " + hora(mod) : "salvo em " + dia(mod)),
+      arq: L.slice().sort((a, b) => (b.mod || 0) - (a.mod || 0)).map((a) => a.nome + (a.mod ? " (salvo em " + dia(new Date(a.mod)) + ")" : "")), dica });
+  };
+  // Base_Mat: mensal (espera uma base gravada no mês corrente)
+  const bd = (B.bd || [])[0];
+  if (bd) { const mod = bd.mod ? new Date(bd.mod) : null, ok = mod && isoLocal(mod).slice(0, 7) === hj.slice(0, 7);
+    itens.push({ nome: "Base de matrículas", freq: "mensal", estado: ok ? "ok" : "atencao", alerta: ok ? "" : "base de mês anterior", texto: mod ? "salva em " + dia(mod) + "/" + mod.getFullYear() : "", arq: [bd.nome],
+      dica: "HOST_BASES › HTML_ANL_PG › BD_MATRICULAS › Base_Mat.*.xlsx (a mais recente)\nAtualização mensal: universo de condomínios e classificação." }); }
+  // Acomp. de Arrecadação: diária; arquivos do mesmo mês (R1, R4...) são somados
+  const arr = B.arr || [], ult = arr.length ? arr.map((a) => a.mes).sort().pop() : "", noMes = arr.filter((a) => a.mes === ult);
+  const ci = R && R.per.corteM ? R.per.corteM[R.per.todos.length - 1] : "";
+  diaria("Acomp. de Arrecadação", noMes, ult ? Motor.AB[+ult.slice(5) - 1] + "/" + ult.slice(2, 4) + (ci ? " até " + ci.slice(8, 10) + "/" + ci.slice(5, 7) : "") + (noMes.length > 1 ? " (somados)" : "") : "",
+    "HOST_BASES › HTML_ANL_PG › \"AA.MM - Acomp. de Arrecadação….csv\"\nAtualização diária. Vários arquivos do mesmo mês (ex.: R1 e R4) são somados.\nMeses na pasta: " + [...new Set(arr.map((a) => a.mes))].sort().map((m) => Motor.AB[+m.slice(5) - 1] + "/" + m.slice(2, 4)).join(", "));
+  if (ult && ult < hj.slice(0, 7)) { const it = itens[itens.length - 1]; it.estado = "velha"; it.alerta = "falta a arrecadação de " + Motor.AB[hoje.getMonth()]; }
+  const fat = B.fat || [], uc = fat.length ? fat.map((a) => a.ciclo).sort().pop() : "";
+  diaria("Faturamento", fat.filter((a) => a.ciclo === uc), uc ? "ciclo " + uc.slice(5) + "/" + uc.slice(2, 4) : "",
+    "HOST_BASES › HTML_ANL_PG › Faturamento › \"Fatura de ciclo MM-AAAA….csv\"\nAtualização diária: faturas e vencimentos (débito vencido).");
+  diaria("Saldo de contas", B.sdc, R && R.per.sdcData ? "posição " + R.per.sdcData.slice(0, 5) : "",
+    "HOST_BASES › HTML_ANL_PG › SDC - Att › \"Saldo de contas - Vencido DD.MM.xlsx\"\nAtualização diária: saldo vencido de cada ligação." + (R && R.per.sdcMotivo ? "\nNão usado: " + R.per.sdcMotivo : ""));
+  return itens;
+}
+const dicaBase = (x) => [x.nome + (x.texto ? " · " + x.texto : "") + (x.alerta ? " · " + x.alerta : ""),
+  x.arq && x.arq.length ? (x.arq.length > 1 ? "Arquivos:\n  " + x.arq.join("\n  ") : "Arquivo: " + x.arq[0]) : "Arquivo: nenhum encontrado", x.dica].filter(Boolean).join("\n");
 function avisoAtual() {
-  const el = $("atual"), A = P.arqs || [], h = new Date(), hj = h.getFullYear() + "-" + String(h.getMonth() + 1).padStart(2, "0") + "-" + String(h.getDate()).padStart(2, "0");
-  const br = (d) => (d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "—");
-  const L = A.map((a) => {
-    let ok = !a.diario || a.mod === hj, txt = a.rot + " " + br(a.mod);
-    if (a.tipo === "sdc" && !a.nome) { ok = false; txt = "Saldo de contas: falta"; }
-    if (a.tipo === "arr" && a.mes && a.mes < hj.slice(0, 7)) { ok = false; txt = "Arrecadação " + Motor.AB[h.getMonth()] + ": falta"; }
-    return { ok, txt, dica: a.nome || a.rot };
-  });
-  if (!A.some((a) => a.tipo === "arr")) L.push({ ok: false, txt: "Arrecadação: falta", dica: "Sem arrecadação: radar e recuperação ficam ocultos" });
-  const velho = L.some((x) => !x.ok);
-  el.className = "atual " + (velho ? "velho" : "ok");
-  el.innerHTML = "<span>" + (velho ? "Atualize as bases:" : "Bases de hoje ✓") + "</span>" + L.map((x) => `<span class="bk${x.ok ? "" : " v"}" title="${esc(x.dica)}"><i aria-hidden="true"></i>${esc(x.txt)}</span>`).join("") + (velho ? "<small>coloque os arquivos de hoje na pasta e clique em 🔄 Atualizar</small>" : "");
+  const el = $("atual"), itens = checkBases();
+  const pior = itens.some((x) => x.estado === "velha") ? "velha" : itens.some((x) => x.estado !== "ok") ? "atencao" : "ok";
+  const acoes = itens.filter((x) => x.estado === "velha" || x.estado === "atencao").map((x) => x.nome), faltam = itens.filter((x) => x.estado === "falta").map((x) => x.nome);
+  const titulo = pior === "ok" ? "Bases em dia ✓" : [acoes.length ? "Atualizar: " + acoes.join(", ") : "", faltam.length ? "Não encontrada: " + faltam.join(", ") : ""].filter(Boolean).join(" · ");
+  el.className = "frescor " + pior + (FRESCOR_ABERTO ? " aberto" : "");
+  el.innerHTML = `<button type="button" class="fr-resumo" aria-expanded="${FRESCOR_ABERTO}" title="Clique para ${FRESCOR_ABERTO ? "fechar" : "ver"} o detalhe das bases"><b class="fr-tit">${esc(titulo)}</b>
+<span class="fr-pontos">${itens.map((x) => `<span class="fr-p ${x.estado}" title="${esc(dicaBase(x))}"><i></i>${esc(x.nome)}</span>`).join("")}</span><span class="fr-seta">${FRESCOR_ABERTO ? "▴ fechar" : "▾ detalhes"}</span></button>`
+    + (FRESCOR_ABERTO ? `<div class="fr-det">${itens.map((x) => `<span class="fr-item ${x.estado}" title="${esc(dicaBase(x))}"><i></i><b>${esc(x.nome)}</b><em>${esc(x.freq)}</em>${x.texto ? `<span>${esc(x.texto)}</span>` : ""}${x.alerta ? `<strong>${esc(x.alerta)}</strong>` : ""}</span>`).join("")}</div>` : "");
+  el.querySelector(".fr-resumo").onclick = () => { FRESCOR_ABERTO = !FRESCOR_ABERTO; avisoAtual(); };
   el.hidden = false;
 }
 
