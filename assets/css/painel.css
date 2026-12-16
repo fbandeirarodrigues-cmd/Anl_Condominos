@@ -95,15 +95,16 @@ h1{font-weight:700;font-size:26px;letter-spacing:-.01em;margin:0;color:#fff}
 input[type=search]{flex:1;min-width:200px;max-width:340px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:14px var(--body);color:var(--ink)}
 :focus-visible{outline:3px solid var(--turq);outline-offset:2px}
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
-table{border-collapse:collapse;width:100%;min-width:860px}
-th{background:var(--azul);color:#fff;font-size:11px;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:10px 9px;white-space:nowrap;position:sticky;top:0}
-td{padding:8px 9px;border-top:1px solid var(--line);vertical-align:middle}
+table{border-collapse:collapse;width:100%;min-width:0}
+th{background:var(--azul);color:#fff;font-size:11px;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:9px 6px;white-space:normal;line-height:1.25;vertical-align:bottom;position:sticky;top:0}
+td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:middle;font-size:13px;overflow-wrap:anywhere}
 tbody tr:nth-child(even){background:var(--zebra)}tbody tr:hover{background:var(--tint)}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}td.num{font-family:var(--cond)}
-td small{display:block;color:var(--muted);font-size:11px}
+td.lg{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+td small{display:block;color:var(--muted);font-size:11px;white-space:normal;overflow-wrap:normal}
 td.ven small{color:var(--laranja-tx);font-weight:600}
-.cli{min-width:220px}.cli b{font-weight:600}
-.cli .lk{border:0;background:none;padding:0;font:600 14px var(--body);color:var(--ink);cursor:pointer;text-align:left}.cli .lk:hover{color:var(--azul);text-decoration:underline}
+.cli{min-width:150px;overflow-wrap:normal}.cli b{font-weight:600}
+.cli .lk{border:0;background:none;padding:0;font:600 13px var(--body);color:var(--ink);cursor:pointer;text-align:left}.cli .lk:hover{color:var(--azul);text-decoration:underline}
 .more{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--muted);font-size:12px;gap:10px;flex-wrap:wrap}
 .msg{font-size:12px;color:var(--muted);min-height:18px;margin-top:6px}
 .btn,.xbtn{border:0;background:var(--sombra);color:#fff;border-radius:8px;padding:9px 16px;font:600 13px var(--body);cursor:pointer;display:inline-flex;gap:8px;align-items:center}

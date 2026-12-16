@@ -44,3 +44,7 @@ Os **dados** não entram no repositório.
 - Radar de fuga mais simples: uma só lista fixa, com os 10 maiores débitos e a mesma estrutura de antes (busca, cidade,
   "Mostrar mais" e Excel). Os cards das visões viram seletores: o card clicado fica destacado e troca a lista. O painel lembra
   a última visão escolhida.
+
+## 0.5.1 — 16/12/2026
+- Tabelas sem rolagem lateral: as colunas se ajustam à largura da tela e o texto quebra linha (cabeçalhos, nomes, detalhes das
+  faturas). O número da ligação e os valores em R$ não se partem.

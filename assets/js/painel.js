@@ -2,14 +2,14 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.5.0";
+const VERSAO_PAINEL = "0.5.1";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "ANL_CONDOMINOS/ajustes_condominios.json";
 
 const $ = (id) => document.getElementById(id);
 const nf = new Intl.NumberFormat("pt-BR");
 const nf2 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const brl = (v) => "R$ " + nf2.format(v || 0);
+const brl = (v) => "R$\u00a0" + nf2.format(v || 0);
 const mi = (v) => { const s = v < 0 ? "−" : ""; v = Math.abs(v || 0); return s + (v >= 1e6 ? "R$ " + (v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " mi" : v >= 1e3 ? "R$ " + Math.round(v / 1e3).toLocaleString("pt-BR") + " mil" : "R$ " + Math.round(v)); };
 const pct = (a, b) => (b ? (a / b * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" : "0%");
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -135,7 +135,7 @@ function fcel(f) {
 const nomeCel = (x) => `<td class="cli"><button type="button" class="lk" data-ficha="${esc(x.l)}">${esc(x.c || "(sem nome)")}</button>${ppTag(x)}${x.tt ? '<span class="tag w" title="O nome no pagamento é diferente do cadastro">TROCA DE TITULAR?</span>' : ""}<small>${esc(cap(x.ba))}${x.mo ? " · " + esc(MOT_CURTO[x.mo] || "") : ""}</small></td>`;
 function drawView(i) {
   const L = listaView(i), u = RS_UI[RS[i].v.id], n = Math.min(u.top, L.length);
-  $("rvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td>${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td class="num">${nf.format(x.eco)}</td><td style="white-space:nowrap">${chipsX(x)}</td>${x.fr.map(fcel).join("")}<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td><td class="num"><b>${brl(x.dv)}</b></td></tr>`).join("")
+  $("rvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td class="lg">${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td class="num">${nf.format(x.eco)}</td><td style="white-space:nowrap">${chipsX(x)}</td>${x.fr.map(fcel).join("")}<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td><td class="num"><b>${brl(x.dv)}</b></td></tr>`).join("")
     || `<tr><td colspan="${8 + P.refs.length}" style="padding:24px;text-align:center;color:var(--muted)">Nenhum condomínio encontrado.</td></tr>`;
   $("rvc" + i).textContent = L.length ? `${n} de ${nf.format(L.length)} condomínios, do maior débito vencido para o menor. A exportação traz a lista completa.` : "";
   document.querySelector(`[data-rmais="${i}"]`).hidden = n >= L.length;
@@ -266,7 +266,7 @@ function abreRec(g) {
   const L = REC.lista.filter((r) => r.g === g).map((r) => r.x).sort((a, b) => (g === 2 ? b.dv - a.dv : b.rp - a.rp));
   const a0 = P.abrev[0], a2 = P.nomes[2];
   const tot = soma(L, (x) => (g === 2 ? x.dv : x.rp));
-  const cols = [["#", (x, j) => `<td class="num" style="color:var(--muted)">${j + 1}</td>`], ["Condomínio", nomeCel], ["Ligação", (x) => `<td>${esc(x.l)}</td>`], ["Cidade", (x) => `<td>${esc(cap(x.ci))}</td>`],
+  const cols = [["#", (x, j) => `<td class="num" style="color:var(--muted)">${j + 1}</td>`], ["Condomínio", nomeCel], ["Ligação", (x) => `<td class="lg">${esc(x.l)}</td>`], ["Cidade", (x) => `<td>${esc(cap(x.ci))}</td>`],
     ["Econ.", (x) => `<td class="num">${nf.format(x.eco)}</td>`, 1], ["Pagou em " + a0, (x) => `<td class="num">${brl(x.vm[0])}</td>`, 1]]
     .concat(g === 2 ? [["Débito vencido", (x) => `<td class="num"><b>${brl(x.dv)}</b></td>`, 1]] : [["Faturas pagas (NF)", (x) => `<td class="num">${nf.format(x.nf)}</td>`, 1], ["Valor recuperado", (x) => `<td class="num"><b>${brl(x.rp)}</b></td>`, 1], ["Débito vencido", (x) => `<td class="num">${brl(x.dv)}</td>`, 1]])
     .concat([["Saldo de contas", (x) => `<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td>`, 1]]);
@@ -308,7 +308,7 @@ const avBtns = (x) => { const a = aval(x), s = a ? a.s : ""; return `<span class
 function listaCad(i) { const s = CS[i], q = CAD_UI[s.c.id].q.toLowerCase(); return s.L.filter((x) => !q || (x.c + " " + x.l + " " + x.ba).toLowerCase().includes(q)); }
 function drawCadView(i) {
   const L = listaCad(i), u = CAD_UI[CS[i].c.id], n = Math.min(u.top, L.length);
-  $("cvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td>${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td>${esc(x.cat)}<small>${esc(x.ut)}</small></td><td class="num">${nf.format(x.eco)}</td><td>${esc(x.doc)}</td><td class="num">${x.fm ? neg(x.fm, brl(x.fm)) : "—"}</td><td class="num">${x.dvH ? "<b>" + brl(x.dvH) + "</b>" : "—"}</td><td>${avBtns(x)}</td></tr>`).join("")
+  $("cvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td class="lg">${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td>${esc(x.cat)}<small>${esc(x.ut)}</small></td><td class="num">${nf.format(x.eco)}</td><td>${esc(x.doc)}</td><td class="num">${x.fm ? neg(x.fm, brl(x.fm)) : "—"}</td><td class="num">${x.dvH ? "<b>" + brl(x.dvH) + "</b>" : "—"}</td><td>${avBtns(x)}</td></tr>`).join("")
     || `<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">Nada aqui com os filtros atuais.</td></tr>`;
   $("cvc" + i).textContent = L.length ? `${n} de ${nf.format(L.length)}, do maior débito vencido para o menor (depois, maior faturamento médio).` : "";
   document.querySelector(`[data-cmais="${i}"]`).hidden = n >= L.length;
