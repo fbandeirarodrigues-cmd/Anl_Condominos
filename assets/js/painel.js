@@ -24,7 +24,7 @@ function baixar(blob, nome) { const a = document.createElement("a"); a.href = UR
 
 /* ---------------- estado ---------------- */
 let R = null, P = null;                 // resultado do motor e período
-let AJ = { versao: 1, lig: {} }, AJ_CAM = AJ_PADRAO, AJ_LOCAL = false; // avaliações
+let AJ = { versao: 1, lig: {} }, AJ_CAM = AJ_PADRAO, AJ_LOCAL = false, AJ_MIGRA = false; // avaliações
 let PASTA_R = null;
 const PROB = [["CONF", "Confirmados"], ["ALTA", "Alta"], ["MEDIA", "Média"], ["BAIXA", "Baixa"]];
 const PROB_NOME = { CONF: "Confirmado", ALTA: "Alta", MEDIA: "Média", BAIXA: "Baixa", FORA: "Fora do critério", NAO: "Não é condomínio" };
@@ -153,12 +153,14 @@ function drawView(i) {
   document.querySelector(`[data-rmais="${i}"]`).hidden = n >= L.length;
 }
 
+const destino = (cam) => (PASTA_R ? PASTA_R.pasta + "\\" : "") + String(cam).replace(/\//g, "\\");
+
 /* ---------------- tratativas (padrão do One Page do DRE_ARREC) ----------------
    Gravadas em ANL_CONDOMINOS/tratativas_condominios.json, na pasta conectada. Status do mês atual da janela:
    Pendente = sem tratativa no mês; Em andamento = com tratativa no mês e débito vencido; Recuperado = com tratativa no mês e sem débito. */
 const TR_PADRAO = "ANL_CONDOMINOS/tratativas_condominios.json";
 const PLANOS = ["Contato", "Visita", "Corte", "Acordo", "Previsão"];
-let TR = { versao: 1, lig: {} }, TR_CAM = TR_PADRAO, TR_LOCAL = false, TRAT_X = null;
+let TR = { versao: 1, lig: {} }, TR_CAM = TR_PADRAO, TR_LOCAL = false, TR_MIGRA = false, TRAT_X = null;
 const mesLocal = (iso) => { const d = new Date(iso); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
 const mesTrat = () => (P && P.meses.length ? P.meses[P.meses.length - 1] : isoLocal(new Date()).slice(0, 7));
 const histTrat = (l) => (TR.lig[l] && TR.lig[l].hist) || [];
@@ -182,10 +184,10 @@ async function lerTratativas(r) {
   const its = r.arquivos.filter((a) => /(^|\/)tratativas_condominios\.json$/i.test(String(a.nome).replace(/\\/g, "/")));
   TR_LOCAL = r.gravavel === false; TR = { versao: 1, lig: {} }; TR_CAM = TR_PADRAO;
   if (its[0]) {
-    TR_CAM = its[0].nome;
     try { const tx = new TextDecoder("utf-8").decode(await pasta.lerConteudo(its[0])); if (tx.trim()) TR = JSON.parse(tx); TR.lig = TR.lig || {}; }
-    catch (e) { aviso('Não consegui ler "' + TR_CAM + '": as tratativas não aparecem. ' + (e.message || e), true); }
+    catch (e) { aviso('Não consegui ler "' + its[0].nome + '": as tratativas não aparecem. ' + (e.message || e), true); }
   }
+  TR_MIGRA = !!its[0] && its[0].nome.toLowerCase() !== TR_PADRAO.toLowerCase();
   if (TR_LOCAL) { try { const loc = JSON.parse(lsGet("tratativas") || "null"); if (loc && loc.lig) Object.assign(TR.lig, loc.lig); } catch (e) { /* nada */ } }
 }
 function abreTrat(l, msg) {
@@ -206,13 +208,13 @@ async function salvarTrat() {
   if (!plano || !txt) { $("tMsg").textContent = !plano ? "Escolha o plano de ação antes de salvar." : "Escreva a tratativa antes de salvar."; $("tMsg").classList.add("erro"); return; }
   QUEM = $("tQuem").value.trim(); lsSet("quem", QUEM);
   const reg = { em: new Date().toISOString(), plano, txt, deb: Math.round((x.dv || 0) * 100) / 100, por: QUEM };
-  const aplica = (d) => { d.versao = 1; d.lig = d.lig || {}; const k = String(x.l); d.lig[k] = d.lig[k] || { nome: x.c, hist: [] }; d.lig[k].nome = x.c; d.lig[k].hist.push(reg); return d; };
+  const aplica = (d) => { d.versao = 1; d.lig = d.lig || {}; if (TR_MIGRA) { d.lig = Object.assign({}, TR.lig, d.lig); TR_MIGRA = false; } const k = String(x.l); d.lig[k] = d.lig[k] || { nome: x.c, hist: [] }; d.lig[k].nome = x.c; d.lig[k].hist.push(reg); return d; };
   $("tSalva").disabled = true;
   try {
     if (!TR_LOCAL && pasta) TR = await pasta.atualizarJson(TR_CAM, aplica);
     else { TR = aplica(TR); lsSet("tratativas", JSON.stringify(TR)); }
     redesenha(); if (DLG && $("dlgLista").open) drawLista();
-    abreTrat(x.l, { txt: "Tratativa salva." });
+    abreTrat(x.l, { txt: TR_LOCAL ? "Tratativa salva neste navegador (modo alternativo)." : "Tratativa salva em " + destino(TR_CAM) + "." });
   } catch (e) { console.error(e); abreTrat(x.l, { txt: "Não gravou: " + (e && e.message || e), erro: true }); }
 }
 // radar das tratativas: barra cinza/laranja/verde e popup com as 3 abas
@@ -394,7 +396,7 @@ function drawCad() {
   CS = CAD.map((c) => ({ c, L: base.filter(c.f).sort((a, b) => b.dvH - a.dvH || (b.fm || 0) - (a.fm || 0)) }));
   $("abN2").textContent = nf.format(CS[0].L.length);
   const nAv = Object.keys(AJ.lig).length, ss = Object.values(AJ.lig).reduce((o, a) => ((o[a.s] = (o[a.s] || 0) + 1), o), {});
-  $("cnote").innerHTML = `Avaliações gravadas: <b>${nf.format(nAv)}</b> (${nf.format(ss.sim || 0)} é condomínio · ${nf.format(ss.nao || 0)} não é · ${nf.format(ss.duvida || 0)} em dúvida) · arquivo <b>${esc(AJ_LOCAL ? "só neste navegador (modo alternativo)" : AJ_CAM.replace(/\//g, "\\"))}</b>. Uma ligação pode aparecer em mais de uma oportunidade.`;
+  $("cnote").innerHTML = `Avaliações gravadas: <b>${nf.format(nAv)}</b> (${nf.format(ss.sim || 0)} é condomínio · ${nf.format(ss.nao || 0)} não é · ${nf.format(ss.duvida || 0)} em dúvida) · arquivo <b>${esc(AJ_LOCAL ? "só neste navegador (modo alternativo)" : destino(AJ_CAM))}</b>. Uma ligação pode aparecer em mais de uma oportunidade.`;
   $("ccards").innerHTML = CS.map((s, i) => `<button type="button" class="rc ${s.c.cls}" data-cv="${i}"><div class="l">${esc(s.c.nome)}</div>${cardV(s.L.length, soma(s.L, (x) => x.dvH))}<div class="s">${nf.format(soma(s.L, (x) => x.eco))} economias · faturamento médio ${neg(soma(s.L, (x) => x.fm), mi(soma(s.L, (x) => x.fm)))}</div><div class="d">${esc(s.c.desc.split(":")[0].split(".")[0])}</div></button>`).join("");
   $("cviews").innerHTML = CS.map((s, i) => {
     const u = CAD_UI[s.c.id] || (CAD_UI[s.c.id] = { q: "", top: 10, open: false });
@@ -444,6 +446,7 @@ async function salvarAval(l, dados) {
   const agora = new Date().toISOString();
   const aplica = (d) => {
     d.versao = 1; d.lig = d.lig || {};
+    if (AJ_MIGRA) { d.lig = Object.assign({}, AJ.lig, d.lig); AJ_MIGRA = false; }
     const old = d.lig[l];
     const vazio = !dados.s && !dados.obs && !dados.nome && !dados.cnpj;
     const hist = old ? (old.hist || []).concat([{ s: old.s, obs: old.obs || "", por: old.por || "", em: old.em }]).slice(-10) : [];
@@ -455,6 +458,7 @@ async function salvarAval(l, dados) {
     if (!AJ_LOCAL && pasta) AJ = await pasta.atualizarJson(AJ_CAM, aplica);
     else { AJ = aplica(AJ); lsSet("ajustes", JSON.stringify(AJ)); }
     redesenha();
+    aviso(AJ_LOCAL ? "Avaliação salva neste navegador (modo alternativo)." : "Avaliação salva em " + destino(AJ_CAM) + ".");
     return true;
   } catch (e) {
     console.error(e);
@@ -713,11 +717,12 @@ async function lerAjustes(r) {
   const its = r.arquivos.filter((a) => Motor.ehAjustes(a.nome)).sort((a, b) => (a.nome.toLowerCase() === AJ_PADRAO.toLowerCase() ? -1 : 0) - (b.nome.toLowerCase() === AJ_PADRAO.toLowerCase() ? -1 : 0));
   AJ_LOCAL = r.gravavel === false;
   AJ = { versao: 1, lig: {} }; AJ_CAM = AJ_PADRAO;
+  // grava sempre em ANL_CONDOMINOS; um arquivo achado em outra subpasta é lido e levado para lá na próxima gravação
   if (its[0]) {
-    AJ_CAM = its[0].nome;
     try { const t = new TextDecoder("utf-8").decode(await pasta.lerConteudo(its[0])); if (t.trim()) AJ = JSON.parse(t); AJ.lig = AJ.lig || {}; }
-    catch (e) { aviso('Não consegui ler "' + AJ_CAM + '": as avaliações não aparecem. ' + (e.message || e), true); }
+    catch (e) { aviso('Não consegui ler "' + its[0].nome + '": as avaliações não aparecem. ' + (e.message || e), true); }
   }
+  AJ_MIGRA = !!its[0] && its[0].nome.toLowerCase() !== AJ_PADRAO.toLowerCase();
   if (AJ_LOCAL) { try { const loc = JSON.parse(lsGet("ajustes") || "null"); if (loc && loc.lig) Object.assign(AJ.lig, loc.lig); } catch (e) { /* nada */ } }
 }
 async function processa(r) {
@@ -745,11 +750,12 @@ async function processa(r) {
     rodape(); avisoAtual(); aplicaJanela(fimSalvo >= 0 ? fimSalvo : R.per.todos.length - 1);
     barra(null);
     $("pstat").classList.add("on");
-    $("ptxt").textContent = 'Pasta "' + r.pasta + '"' + (r.gravavel === false ? " (modo alternativo: avaliações ficam só neste navegador)" : "") + " · " + P.fontes.length + " bases";
+    $("ptxt").textContent = 'Pasta "' + r.pasta + '"' + (r.gravavel === false ? " (modo alternativo: avaliações e tratativas ficam só neste navegador)" : " · avaliações e tratativas em " + destino(AJ_CAM.split("/").slice(0, -1).join("/") || ".")) + " · " + P.fontes.length + " bases";
     $("btnAtualiza").hidden = !(pasta && pasta.relistar);
     const avs = [];
     if (!P.meses.length) avs.push("Sem arrecadação na pasta: radar e recuperação ficam ocultos.");
     if (P.sdcMotivo) avs.push("Saldo de contas não usado (" + P.sdcMotivo + ").");
+    if (r.gravavel !== false && !/^host_bases$/i.test(String(r.pasta).trim())) avs.push('A pasta conectada é "' + r.pasta + '", não a HOST_BASES: avaliações e tratativas vão para "' + destino("ANL_CONDOMINOS") + '". Para gravar em HOST_BASES\\ANL_CONDOMINOS, conecte a pasta HOST_BASES.');
     if (P.bd.semDoc) avs.push("A Base_Mat não tem a coluna VALIDA_DOC: ninguém conta como CNPJ válido.");
     aviso(avs.join(" "), avs.length > 0 && !P.meses.length);
   } catch (e) {

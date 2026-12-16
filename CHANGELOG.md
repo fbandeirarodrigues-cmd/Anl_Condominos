@@ -67,3 +67,7 @@ Os **dados** não entram no repositório.
 - Barra do radar das tratativas no Radar de fuga (cinza = pendentes no top 30 por débito, laranja = em andamento, verde =
   recuperados). Clicando, abre as listas Recuperados / Em andamento / Pendentes com Excel.
 - Todos os Excel ganham as colunas Status da tratativa, Plano de ação, Data da última tratativa e o histórico completo.
+- Avaliações e tratativas são gravadas sempre em `HOST_BASES\ANL_CONDOMINOS` (a subpasta é criada se não existir). Um arquivo
+  antigo achado em outra subpasta é lido e levado para lá na próxima gravação.
+- O topo mostra onde as avaliações e tratativas são gravadas; cada gravação confirma o caminho; aviso se a pasta conectada não
+  for a HOST_BASES.
