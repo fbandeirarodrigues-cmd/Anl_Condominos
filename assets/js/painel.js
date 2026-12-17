@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.7.0";
+const VERSAO_PAINEL = "0.8.0";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "ANL_CONDOMINOS/ajustes_condominios.json";
 
@@ -155,15 +155,31 @@ function drawView(i) {
 
 const destino = (cam) => (PASTA_R ? PASTA_R.pasta + "\\" : "") + String(cam).replace(/\//g, "\\");
 
-/* ---------------- tratativas (padrão do One Page do DRE_ARREC) ----------------
-   Gravadas em ANL_CONDOMINOS/tratativas_condominios.json, na pasta conectada. Status do mês atual da janela:
-   Pendente = sem tratativa no mês; Em andamento = com tratativa no mês e débito vencido; Recuperado = com tratativa no mês e sem débito. */
-const TR_PADRAO = "ANL_CONDOMINOS/tratativas_condominios.json";
+/* ---------------- tratativas (compartilhadas com o One Page do DRE_ARREC) ----------------
+   Arquivo HOST_BASES/tratativas_clientes.json, o mesmo do One Page: o que for registrado lá aparece aqui e vice-versa.
+   Formato do One Page, sem nada a mais no topo: { "<ligação>": { nome, diretoria, hist: [{ em, plano, txt, deb, por }] } }.
+   A gravação usa a mesma trava do One Page (Web Locks, mesmo site) e lê o arquivo na hora de gravar.
+   Status do mês atual da janela: Pendente = sem tratativa no mês; Em andamento = com tratativa no mês e débito vencido;
+   Recuperado = com tratativa no mês e sem débito vencido. */
+const TR_PADRAO = "tratativas_clientes.json";
+const TR_TRAVA = "dre_arrec::json:tratativas_clientes.json"; // mesma trava do One Page
 const PLANOS = ["Contato", "Visita", "Corte", "Acordo", "Previsão"];
-let TR = { versao: 1, lig: {} }, TR_CAM = TR_PADRAO, TR_LOCAL = false, TR_MIGRA = false, TRAT_X = null;
+let TR = {}, TR_CAM = TR_PADRAO, TR_LOCAL = false, TR_OLD = null, TRAT_X = null;
+const ehLig = (k) => /^\d+$/.test(k);
+// junta tratativas (sem repetir o mesmo registro, pela data e hora)
+function juntaTrat(d, de) {
+  for (const [l, o] of Object.entries(de || {})) {
+    if (!ehLig(l) || !o || !o.hist) continue;
+    const alvo = d[l] || (d[l] = { nome: o.nome || "", diretoria: o.diretoria || "LESTE", hist: [] });
+    const tem = new Set((alvo.hist || (alvo.hist = [])).map((r) => r.em));
+    o.hist.forEach((r) => { if (!tem.has(r.em)) alvo.hist.push(r); });
+    alvo.hist.sort((a, b) => String(a.em).localeCompare(String(b.em)));
+  }
+  return d;
+}
 const mesLocal = (iso) => { const d = new Date(iso); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
 const mesTrat = () => (P && P.meses.length ? P.meses[P.meses.length - 1] : isoLocal(new Date()).slice(0, 7));
-const histTrat = (l) => (TR.lig[l] && TR.lig[l].hist) || [];
+const histTrat = (l) => (TR[l] && TR[l].hist) || [];
 const histMes = (l) => histTrat(l).filter((r) => mesLocal(r.em) === mesTrat());
 const planoMes = (l) => { const h = histMes(l); for (let i = h.length - 1; i >= 0; i--) if (h[i].plano) return h[i].plano; return ""; };
 function statusTrat(x) { return !histMes(x.l).length ? "pend" : x.dv > 0 ? "and" : "rec"; }
@@ -181,14 +197,19 @@ function celulasTrat(x) {
   return [ST_NOME[s], s !== "pend" ? planoMes(x.l) : "", dataHora(nv[0].em), nv.map((r) => dataHora(r.em) + " – " + (r.plano ? "[" + r.plano + "] " : "") + r.txt + (r.por ? " (" + r.por + ")" : "")).join("\n")];
 }
 async function lerTratativas(r) {
-  const its = r.arquivos.filter((a) => /(^|\/)tratativas_condominios\.json$/i.test(String(a.nome).replace(/\\/g, "/")));
-  TR_LOCAL = r.gravavel === false; TR = { versao: 1, lig: {} }; TR_CAM = TR_PADRAO;
-  if (its[0]) {
-    try { const tx = new TextDecoder("utf-8").decode(await pasta.lerConteudo(its[0])); if (tx.trim()) TR = JSON.parse(tx); TR.lig = TR.lig || {}; }
-    catch (e) { aviso('Não consegui ler "' + its[0].nome + '": as tratativas não aparecem. ' + (e.message || e), true); }
-  }
-  TR_MIGRA = !!its[0] && its[0].nome.toLowerCase() !== TR_PADRAO.toLowerCase();
-  if (TR_LOCAL) { try { const loc = JSON.parse(lsGet("tratativas") || "null"); if (loc && loc.lig) Object.assign(TR.lig, loc.lig); } catch (e) { /* nada */ } }
+  TR_LOCAL = r.gravavel === false; TR = {}; TR_CAM = TR_PADRAO; TR_OLD = null;
+  const ler = async (re) => { const it = r.arquivos.find((a) => re.test(String(a.nome).replace(/\\/g, "/"))); if (!it) return null;
+    const tx = new TextDecoder("utf-8").decode(await pasta.lerConteudo(it)); return tx.trim() ? JSON.parse(tx) : {}; };
+  try { TR = (await ler(/^tratativas_clientes\.json$/i)) || {}; }
+  catch (e) { TR = {}; aviso('Não consegui ler "' + TR_PADRAO + '": as tratativas não aparecem. ' + (e.message || e), true); }
+  try { const old = await ler(/(^|\/)tratativas_condominios\.json$/i); if (old && old.lig && Object.keys(old.lig).length) { TR_OLD = old.lig; juntaTrat(TR, TR_OLD); } } catch (e) { /* arquivo antigo ilegível: ignora */ }
+  if (TR_LOCAL) { try { const loc = JSON.parse(lsGet("tratativas") || "null"); if (loc) juntaTrat(TR, loc.lig || loc); } catch (e) { /* nada */ } }
+}
+// relê o arquivo compartilhado (para mostrar o que foi registrado no One Page depois que a página abriu)
+async function relerTrat() {
+  if (TR_LOCAL || !pasta || !pasta.lerJson) return false;
+  try { const d = await pasta.lerJson(TR_PADRAO); if (!d) return false; if (TR_OLD) juntaTrat(d, TR_OLD); const mudou = JSON.stringify(d) !== JSON.stringify(TR); TR = d; return mudou; }
+  catch (e) { return false; } // inválido no meio da sincronização: fica o que já estava
 }
 function abreTrat(l, msg) {
   const x = R.L.find((y) => y.l === l); if (!x) return; TRAT_X = x;
@@ -200,18 +221,19 @@ function abreTrat(l, msg) {
 <div class="g2"><div><label for="tQuem">Seu nome</label><input id="tQuem" value="${esc(QUEM)}"></div><div style="display:flex;align-items:flex-end;gap:10px"><button type="button" class="btn" id="tSalva">Salvar tratativa</button><span class="msg${msg && msg.erro ? " erro" : ""}" id="tMsg" role="status">${msg ? esc(msg.txt) : ""}</span></div></div>
 <h3>Histórico (todos os meses)</h3><p class="nota">O status de ${esc(ab(mesTrat()))}/${esc(mesTrat().slice(2, 4))} (mês atual da janela) considera só as tratativas registradas nesse mês, marcadas em laranja.</p>
 ${h.length ? `<ol class="th">${h.map((r) => `<li class="${mesLocal(r.em) === mesTrat() ? "mes" : ""}"><time>${dataHora(r.em)}</time>${r.plano ? `<span class="pl">${esc(r.plano)}</span>` : ""}${r.por ? `<em>${esc(r.por)}</em>` : ""}${r.deb != null ? `<em>débito na hora: ${brl(r.deb)}</em>` : ""}<p>${esc(r.txt)}</p></li>`).join("")}</ol>` : '<p class="nota">Nenhuma tratativa registrada ainda.</p>'}
-<p class="nota">As tratativas ficam em <code>${esc(TR_LOCAL ? "este navegador (modo alternativo)" : TR_CAM.replace(/\//g, "\\"))}</code>${TR_LOCAL ? "" : ", na pasta conectada, e valem para todos que usam a mesma pasta"}.</p>`;
+<p class="nota">As tratativas ficam em <code>${esc(TR_LOCAL ? "este navegador (modo alternativo)" : destino(TR_CAM))}</code>${TR_LOCAL ? "" : ", o mesmo arquivo do One Page do DRE_ARREC: o que for registrado lá aparece aqui e vice-versa"}.</p>`;
   const d = $("dlgTrat"); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute("open", "");
+  if (!msg) relerTrat().then((m) => { if (m && TRAT_X === x && d.open) { redesenha(); abreTrat(l, { txt: "Atualizado com as tratativas mais recentes do arquivo." }); } });
 }
 async function salvarTrat() {
   const x = TRAT_X, txt = $("tTxt").value.trim(), sel = document.querySelector("#tratB .plano[aria-checked=true]"), plano = sel ? sel.dataset.plano : "";
   if (!plano || !txt) { $("tMsg").textContent = !plano ? "Escolha o plano de ação antes de salvar." : "Escreva a tratativa antes de salvar."; $("tMsg").classList.add("erro"); return; }
   QUEM = $("tQuem").value.trim(); lsSet("quem", QUEM);
   const reg = { em: new Date().toISOString(), plano, txt, deb: Math.round((x.dv || 0) * 100) / 100, por: QUEM };
-  const aplica = (d) => { d.versao = 1; d.lig = d.lig || {}; if (TR_MIGRA) { d.lig = Object.assign({}, TR.lig, d.lig); TR_MIGRA = false; } const k = String(x.l); d.lig[k] = d.lig[k] || { nome: x.c, hist: [] }; d.lig[k].nome = x.c; d.lig[k].hist.push(reg); return d; };
-  $("tSalva").disabled = true;
+  const aplica = (d) => { if (TR_OLD) juntaTrat(d, TR_OLD); const k = String(x.l); d[k] = d[k] || { nome: x.c, diretoria: "LESTE", hist: [] }; (d[k].hist || (d[k].hist = [])).push(reg); return d; };
+  $("tSalva").disabled = true; $("tMsg").textContent = "Gravando..."; $("tMsg").classList.remove("erro");
   try {
-    if (!TR_LOCAL && pasta) TR = await pasta.atualizarJson(TR_CAM, aplica);
+    if (!TR_LOCAL && pasta) { TR = await pasta.atualizarJson(TR_CAM, aplica, { trava: TR_TRAVA }); TR_OLD = null; }
     else { TR = aplica(TR); lsSet("tratativas", JSON.stringify(TR)); }
     redesenha(); if (DLG && $("dlgLista").open) drawLista();
     abreTrat(x.l, { txt: TR_LOCAL ? "Tratativa salva neste navegador (modo alternativo)." : "Tratativa salva em " + destino(TR_CAM) + "." });
@@ -271,7 +293,8 @@ function planilha(nome, L, extra) {
   const widths = header.map((h, k) => (k === off + 1 ? 42 : k === off + 3 ? 34 : 14));
   return { name: nome, header, rows, widths, money };
 }
-function exporta(nomeArq, aba, L, msgEl, extra) {
+async function exporta(nomeArq, aba, L, msgEl, extra) {
+  await relerTrat(); // traz as tratativas mais recentes do arquivo compartilhado
   try { baixar(makeXlsx([planilha(aba, L, extra)]), nomeArq); if (msgEl) msgEl.textContent = "Arquivo gerado: " + nomeArq; }
   catch (e) { console.error(e); if (msgEl) msgEl.textContent = "Não foi possível gerar o arquivo agora. Tente novamente."; }
 }
@@ -498,7 +521,7 @@ function regras() {
 <li>Visões exclusivas pelo padrão de pagamento; nas visões "Parou em ${esc(P.nomes[2] || "M")}" e "Pagou só ${esc(P.nomes[1] || "M-1")}" só entra quem já tem a fatura do mês vencida e em aberto.</li>
 <li>Ordem dos cards: primeiro quem não paga (sem pagamento nos 3 meses, parou de pagar), depois quem pula pagamento, e por último quem voltou a pagar ou paga todo mês. O card clicado escolhe a lista.</li>
 <li>Referências puladas: cada pagamento é ligado à referência que ele quita pelas colunas Mês e Ano (C e D) do Acomp. de Arrecadação. Na fatura aparece em que mês ela foi paga ("paga em dez"), e nas visões de quem voltou a pagar o resumo conta quem pagou referências atrasadas e quem pagou depois a fatura do mês pulado.</li>
-<li>Tratativas: clique no status (Pendente / Em andamento / Recuperado) em qualquer lista para registrar, escolhendo um plano de ação (Contato, Visita, Corte, Acordo ou Previsão) e escrevendo o texto. Ficam em <code>ANL_CONDOMINOS\\tratativas_condominios.json</code>, na pasta conectada, com data, hora, quem registrou e o débito vencido na hora. O status vale para o mês atual da janela: Pendente = sem tratativa no mês; Em andamento = com tratativa no mês e débito vencido; Recuperado = com tratativa no mês e sem débito vencido. A barra do Radar conta os pendentes entre os 30 maiores débitos (com os filtros da tela).</li>
+<li>Tratativas: clique no status (Pendente / Em andamento / Recuperado) em qualquer lista para registrar, escolhendo um plano de ação (Contato, Visita, Corte, Acordo ou Previsão) e escrevendo o texto. Ficam em <code>HOST_BASES\\tratativas_clientes.json</code>, o mesmo arquivo do One Page do DRE_ARREC: o que for registrado lá aparece aqui e vice-versa (o painel relê o arquivo ao abrir a tratativa, ao baixar Excel e ao voltar para a aba). Cada registro guarda data e hora, plano, texto, quem registrou e o débito vencido na hora. O status vale para o mês atual da janela: Pendente = sem tratativa no mês; Em andamento = com tratativa no mês e débito vencido; Recuperado = com tratativa no mês e sem débito vencido. A barra do Radar conta os pendentes entre os 30 maiores débitos (com os filtros da tela).</li>
 <li>Vários arquivos de arrecadação do mesmo mês (ex.: "26.12 - Acomp. de Arrecadação R1" e "R4") são somados.</li>
 <li>Recuperação: quem pagou em ${esc(P.abrev[0] || "M-2")} e não pagou em ${esc(P.abrev[1] || "M-1")}. Recuperou = pagou em ${esc(P.abrev[2] || "M")} e está sem débito; pagou parte = pagou e ainda deve; ainda não pagou = sem pagamento e com débito. Valor recuperado = pagamentos em ${esc(P.abrev[2] || "M")} de referências anteriores.</li></ul>`;
 }
@@ -750,7 +773,7 @@ async function processa(r) {
     rodape(); avisoAtual(); aplicaJanela(fimSalvo >= 0 ? fimSalvo : R.per.todos.length - 1);
     barra(null);
     $("pstat").classList.add("on");
-    $("ptxt").textContent = 'Pasta "' + r.pasta + '"' + (r.gravavel === false ? " (modo alternativo: avaliações e tratativas ficam só neste navegador)" : " · avaliações e tratativas em " + destino(AJ_CAM.split("/").slice(0, -1).join("/") || ".")) + " · " + P.fontes.length + " bases";
+    $("ptxt").textContent = 'Pasta "' + r.pasta + '"' + (r.gravavel === false ? " (modo alternativo: avaliações e tratativas ficam só neste navegador)" : " · avaliações em " + destino(AJ_CAM.split("/").slice(0, -1).join("/") || ".") + " · tratativas em " + destino(TR_CAM)) + " · " + P.fontes.length + " bases";
     $("btnAtualiza").hidden = !(pasta && pasta.relistar);
     const avs = [];
     if (!P.meses.length) avs.push("Sem arrecadação na pasta: radar e recuperação ficam ocultos.");
@@ -770,5 +793,6 @@ if (pasta) {
   $("btnAtualiza").addEventListener("click", async () => { const r = await pasta.relistar(); if (r) processa(r); });
   pasta.reconectarAoAbrir(processa, "#btnPasta, #btnPasta2");
 }
+document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible" && R && await relerTrat()) redesenha(); });
 window.__painel = { processa }; // usado nos testes
 })();

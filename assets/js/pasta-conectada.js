@@ -27,7 +27,7 @@
       suportado,
       aoAvisar: null,
       get nome() { return dirAtual ? dirAtual.name : null; },
-      escolher, escolherClassico, reconectarAoAbrir, lerConteudo, atualizarJson, gravarArquivo, esquecer, relistar,
+      escolher, escolherClassico, reconectarAoAbrir, lerConteudo, atualizarJson, lerJson, gravarArquivo, esquecer, relistar,
     };
     const avisar = (t, erro) => { try { api.aoAvisar && api.aoAvisar(t, !!erro); } catch (e) { /* aviso nunca derruba a página */ } };
 
@@ -237,19 +237,37 @@
         await w.close();
       });
     }
-    function atualizarJson(nome, altera) {
+    // Lê o JSON na hora da gravação (nunca grava por cima com dados velhos da memória). Se o arquivo existir com conteúdo
+    // inválido (ex.: no meio de uma sincronização do OneDrive), não grava nada, para não perder dados.
+    // opc.trava: nome da trava entre abas (Web Locks); arquivos compartilhados com outro painel usam a mesma trava dele.
+    function atualizarJson(nome, altera, opc) {
       return emFila(async () => {
         await permissaoGravar();
-        const fh = await arquivoNaPasta(nome);
-        let d = {};
-        try { const t = await (await fh.getFile()).text(); if (t.trim()) d = JSON.parse(t); } catch (e) { d = {}; }
-        const r = altera(d);
-        if (r !== undefined) d = r;
-        const w = await fh.createWritable();
-        await w.write(JSON.stringify(d, null, 2));
-        await w.close();
-        return d;
+        const executa = async () => {
+          const fh = await arquivoNaPasta(nome);
+          let d = {};
+          const t = await (await fh.getFile()).text();
+          if (t.trim()) { try { d = JSON.parse(t); } catch (e) { throw new Error('"' + nome + '" está com conteúdo inválido; nada foi gravado para não perder dados. Espere o OneDrive terminar de sincronizar e tente de novo.'); } }
+          const r = altera(d);
+          if (r !== undefined) d = r;
+          const w = await fh.createWritable();
+          await w.write(JSON.stringify(d, null, 2));
+          await w.close();
+          return d;
+        };
+        const trava = (opc && opc.trava) || "pasta::json:" + nome;
+        return global.navigator && navigator.locks ? navigator.locks.request(trava, executa) : executa();
       });
+    }
+    // Lê um JSON da pasta conectada na hora (caminho com subpastas). Devolve null se não existir; erro se for inválido.
+    async function lerJson(nome) {
+      if (!dirAtual) return null;
+      const partes = nome.split("/").filter(Boolean);
+      let d = dirAtual, fh;
+      try { for (const p of partes.slice(0, -1)) d = await d.getDirectoryHandle(p); fh = await d.getFileHandle(partes[partes.length - 1]); }
+      catch (e) { if (e && e.name === "NotFoundError") return null; throw e; }
+      const t = await (await fh.getFile()).text();
+      return t.trim() ? JSON.parse(t) : {};
     }
 
     return api;

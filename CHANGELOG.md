@@ -71,3 +71,14 @@ Os **dados** não entram no repositório.
   antigo achado em outra subpasta é lido e levado para lá na próxima gravação.
 - O topo mostra onde as avaliações e tratativas são gravadas; cada gravação confirma o caminho; aviso se a pasta conectada não
   for a HOST_BASES.
+
+## 0.8.0 — 17/12/2026
+- Tratativas compartilhadas com o One Page do DRE_ARREC: o painel passa a ler e gravar `HOST_BASES\tratativas_clientes.json`,
+  no mesmo formato do One Page (ligação → nome, diretoria, histórico). O que for registrado lá aparece aqui e vice-versa.
+- Gravação segura: lê o arquivo na hora de gravar (não sobrescreve o que o outro painel gravou), usa a mesma trava entre abas
+  do One Page e, se o arquivo estiver com conteúdo inválido (ex.: no meio da sincronização do OneDrive), não grava nada e avisa.
+  A mesma proteção vale para o arquivo de avaliações.
+- O painel relê as tratativas ao abrir a janela da tratativa, ao baixar Excel e ao voltar para a aba do navegador.
+- As tratativas registradas na v0.7.0 em `ANL_CONDOMINOS\tratativas_condominios.json` aparecem e são levadas para o arquivo
+  compartilhado na próxima gravação (sem repetir registros).
+- O topo mostra onde ficam as avaliações e as tratativas.
