@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.9.0";
+const VERSAO_PAINEL = "0.9.1";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "ANL_CONDOMINOS/ajustes_condominios.json";
 
@@ -502,7 +502,7 @@ function montaFiltros() {
 }
 function regras() {
   const T = Classificacao.TERMOS, lst = (a) => a.map((t) => `<code>${esc(t.replace(/\*/g, "…"))}</code>`).join(" ");
-  $("regras").innerHTML = `<h3>Fonte</h3><p>Base de matrículas <code>BD_MATRICULAS\\Base_Mat.*.xlsx</code> (a mais recente${P.bd ? ": " + esc(P.bd.nome) : ""}), só Superintendência Leste. Pagamentos, faturas e saldo vêm da arrecadação mensal, da fatura de ciclo e do saldo de contas, ligados pelo número da ligação.</p>
+  $("regras").innerHTML = `<h3>Fonte</h3><p>Base de matrículas <code>Base_Mat.*.xlsx</code> (a mais recente${P.bd ? ": " + esc(P.bd.nome) : ""}), só Superintendência Leste. Pagamentos, faturas e saldo vêm da arrecadação mensal, da fatura de ciclo e do saldo de contas, ligados pelo número da ligação.</p>
 <h3>Filtro obrigatório</h3><p>CATEGORIA = RESIDENCIAL ou COMERCIAL e Eco_total ≥ ${Classificacao.ECO_MIN}. Quem tem nome de condomínio mas não atende vai para <b>Cadastro › Nome de condomínio fora do critério</b>.</p>
 <h3>Probabilidade (na ordem em que a regra é aplicada)</h3>
 <table><thead><tr><th>Situação</th><th>Probabilidade</th></tr></thead><tbody>
@@ -554,18 +554,18 @@ function checkBases() {
   const bd = (B.bd || [])[0];
   if (bd) { const mod = bd.mod ? new Date(bd.mod) : null, ok = mod && isoLocal(mod).slice(0, 7) === hj.slice(0, 7);
     itens.push({ nome: "Base de matrículas", freq: "mensal", estado: ok ? "ok" : "atencao", alerta: ok ? "" : "base de mês anterior", texto: mod ? "salva em " + dia(mod) + "/" + mod.getFullYear() : "", arq: [bd.nome],
-      dica: "HOST_BASES › HTML_ANL_PG › BD_MATRICULAS › Base_Mat.*.xlsx (a mais recente)\nAtualização mensal: universo de condomínios e classificação." }); }
+      dica: "Base_Mat.*.xlsx (a mais recente, em qualquer subpasta da HOST_BASES)\nAtualização mensal: universo de condomínios e classificação." }); }
   // Acomp. de Arrecadação: diária; arquivos do mesmo mês (R1, R4...) são somados
   const arr = B.arr || [], ult = arr.length ? arr.map((a) => a.mes).sort().pop() : "", noMes = arr.filter((a) => a.mes === ult);
   const ci = R && R.per.corteM ? R.per.corteM[R.per.todos.length - 1] : "";
   diaria("Acomp. de Arrecadação", noMes, ult ? Motor.AB[+ult.slice(5) - 1] + "/" + ult.slice(2, 4) + (ci ? " até " + ci.slice(8, 10) + "/" + ci.slice(5, 7) : "") + (noMes.length > 1 ? " (somados)" : "") : "",
-    "HOST_BASES › HTML_ANL_PG › \"AA.MM - Acomp. de Arrecadação….csv\"\nAtualização diária. Vários arquivos do mesmo mês (ex.: R1 e R4) são somados.\nMeses na pasta: " + [...new Set(arr.map((a) => a.mes))].sort().map((m) => Motor.AB[+m.slice(5) - 1] + "/" + m.slice(2, 4)).join(", "));
+    "\"AA.MM - Acomp. de Arrecadação….csv\" (em qualquer subpasta da HOST_BASES)\nAtualização diária. Vários arquivos do mesmo mês (ex.: R1 e R4) são somados.\nMeses na pasta: " + [...new Set(arr.map((a) => a.mes))].sort().map((m) => Motor.AB[+m.slice(5) - 1] + "/" + m.slice(2, 4)).join(", "));
   if (ult && ult < hj.slice(0, 7)) { const it = itens[itens.length - 1]; it.estado = "velha"; it.alerta = "falta a arrecadação de " + Motor.AB[hoje.getMonth()]; }
   const fat = B.fat || [], uc = fat.length ? fat.map((a) => a.ciclo).sort().pop() : "";
   diaria("Faturamento", fat.filter((a) => a.ciclo === uc), uc ? "ciclo " + uc.slice(5) + "/" + uc.slice(2, 4) : "",
-    "HOST_BASES › HTML_ANL_PG › Faturamento › \"Fatura de ciclo MM-AAAA….csv\"\nAtualização diária: faturas e vencimentos (débito vencido).");
+    "\"Fatura de ciclo MM-AAAA….csv\" (em qualquer subpasta da HOST_BASES)\nAtualização diária: faturas e vencimentos (débito vencido).");
   diaria("Saldo de contas", B.sdc, R && R.per.sdcData ? "posição " + R.per.sdcData.slice(0, 5) : "",
-    "HOST_BASES › HTML_ANL_PG › SDC - Att › \"Saldo de contas - Vencido DD.MM.xlsx\"\nAtualização diária: saldo vencido de cada ligação." + (R && R.per.sdcMotivo ? "\nNão usado: " + R.per.sdcMotivo : ""));
+    "\"Saldo de contas - Vencido DD.MM.xlsx\" (em qualquer subpasta da HOST_BASES)\nAtualização diária: saldo vencido de cada ligação." + (R && R.per.sdcMotivo ? "\nNão usado: " + R.per.sdcMotivo : ""));
   return itens;
 }
 const dicaBase = (x) => [x.nome + (x.texto ? " · " + x.texto : "") + (x.alerta ? " · " + x.alerta : ""),
@@ -756,7 +756,7 @@ async function processa(r) {
   try {
     const cands = r.arquivos.filter(Motor.candidato);
     for (const it of cands) { const f = await arquivoAtual(it); it.arquivo = f; if (f && f.size != null) { it.tamanho = f.size; if (f.lastModified) it.modificado = new Date(f.lastModified); } }
-    if (!cands.some((it) => Motor.ehBdXlsx(it.nome))) throw new Error("não encontrei a base de matrículas (pasta BD_MATRICULAS, arquivo Base_Mat...xlsx). Conecte a pasta HOST_BASES.");
+    if (!cands.some((it) => Motor.ehBdXlsx(it.nome))) throw new Error("não encontrei a base de matrículas (arquivo Base_Mat...xlsx ou pasta com \"Matrículas\" no nome). Conecte a pasta HOST_BASES.");
     const chave = await Motor.assinatura(cands);
     let res = await cacheLer(chave);
     if (res) aviso("Usando os dados já calculados hoje (as bases não mudaram).");

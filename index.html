@@ -47,10 +47,10 @@
   <p>Este painel não guarda dados de clientes. Ele lê os arquivos direto da pasta que você escolher (PC ou OneDrive/SharePoint) e não envia nada para servidor.</p>
   <p>Conecte a pasta <b>HOST_BASES</b>. O painel procura sozinho nas subpastas:</p>
   <ul>
-    <li><b>Base de matrículas</b> (obrigatória): <code>BD_MATRICULAS\Base_Mat.*.xlsx</code>. É dela que saem os potenciais condomínios.</li>
+    <li><b>Base de matrículas</b> (obrigatória): <code>Base_Mat.*.xlsx</code> (ou um Excel numa pasta com "Matrículas" no nome). É dela que saem os potenciais condomínios.</li>
     <li><b>Arrecadação</b>: <code>AA.MM - Acomp. de Arrecadação.csv</code> de todos os meses da pasta (a janela de 3 meses é escolhida no painel).</li>
     <li><b>Faturamento</b>: <code>Fatura de ciclo MM-AAAA.csv</code> dos ciclos da janela.</li>
-    <li><b>Saldo de contas</b> (opcional): <code>SDC - Att\Saldo de contas - Vencido.xlsx</code>.</li>
+    <li><b>Saldo de contas</b> (opcional): <code>Saldo de contas - Vencido.xlsx</code>.</li>
   </ul>
   <p>As avaliações feitas no painel ("é condomínio" / "não é") ficam em <code>ANL_CONDOMINOS\ajustes_condominios.json</code>, dentro da pasta conectada, e valem para todos que usam a mesma pasta.</p>
   <button type="button" class="btn" id="btnPasta2">📁 Conectar pasta</button>
@@ -117,7 +117,7 @@
 <script src="assets/js/pasta-conectada.js?v=3"></script>
 <script src="assets/js/bases-excel.js?v=2"></script>
 <script src="assets/js/classificacao.js?v=2"></script>
-<script src="assets/js/motor.js?v=3"></script>
-<script src="assets/js/painel.js?v=12"></script>
+<script src="assets/js/motor.js?v=4"></script>
+<script src="assets/js/painel.js?v=13"></script>
 </body>
 </html>

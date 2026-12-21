@@ -1,13 +1,13 @@
 /* motor.js — lê as bases da pasta conectada e monta uma linha por potencial condomínio.
 
    Bases (reconhecidas pelo nome da pasta ou pelo cabeçalho, em qualquer subpasta):
-   - Base de matrículas  BD_MATRICULAS\Base_Mat.*.xlsx (a mais recente): FONTE da identificação.
+   - Base de matrículas  Base_Mat.*.xlsx ou xlsx numa pasta com "Matrículas" no nome (a mais recente): FONTE da identificação.
        NUM_LIGACAO, NOM_CLIENTE, CATEGORIA, Eco_total, VALIDA_DOC, SUPERINTENDENCIA (ou SUP), CIDADE, NOM_BAIRRO,
        SUB_CATEGORIA, UTILIZACAO, MACROCLUSTER.MACRO CLUSTER, MACROCLUSTER.CURVA CLIENTE, NUM_MEDIDOR,
        mMÉDIA_FAT_LIQ_TT, mMÉDIA_ARREC_F.
    - Arrecadação mensal  "AA.MM - Acomp. de Arrecadação*.csv" (vários arquivos por mês são somados: R1 + R4).
    - Fatura de ciclo     "Fatura de ciclo MM-AAAA*.csv" (vários arquivos por ciclo; só Situacao Conta = LIBERADA).
-   - Saldo de contas     "SDC - Att\Saldo de contas - Vencido*.xlsx" (opcional).
+   - Saldo de contas     "Saldo de contas - Vencido*.xlsx" (opcional).
 
    Universo: Superintendência LESTE e classificação de assets/js/classificacao.js (Residencial/Comercial, Eco_total ≥ 10).
    Também volta quem tem nome de condomínio (termo forte) fora do critério: oportunidade cadastral.
@@ -92,7 +92,7 @@
   /* ---------------- identificar os arquivos ---------------- */
   function ehBdXlsx(caminho) {
     const c = String(caminho).replace(/\\/g, "/"), nome = c.split("/").pop();
-    return /\.xlsx$/i.test(nome) && !nome.startsWith("~$") && (/^base[\s_.-]*mat/i.test(nome) || /(^|\/)bd[\s_-]*matr[^/]*\//i.test(c));
+    return /\.xlsx$/i.test(nome) && !nome.startsWith("~$") && (/^base[\s_.-]*mat/i.test(nome) || /(^|\/)[^/]*matr[ií]cula[^/]*\//i.test(c) || /(^|\/)bd[\s_-]*matr[^/]*\//i.test(c));
   }
   function ehSdcXlsx(caminho) {
     const c = String(caminho).replace(/\\/g, "/"), nome = c.split("/").pop();
@@ -177,7 +177,7 @@
     const arquivo = async (it) => (op.lerArquivo ? op.lerArquivo(it) : it.arquivo);
     prog("Identificando as bases da pasta...", 0);
     const id = await identificar(arquivos);
-    if (!id.bd.length) throw new Error("não encontrei a base de matrículas (BD_MATRICULAS\\Base_Mat...xlsx)");
+    if (!id.bd.length) throw new Error("não encontrei a base de matrículas (arquivo Base_Mat...xlsx)");
     // todos os meses de arrecadação da pasta (até os 13 mais recentes) e os ciclos de fatura depois do 1º mês:
     // a janela de 3 meses é escolhida depois, na tela (Motor.janela), sem ler a pasta de novo
     const T = [...new Set(id.arr.map((x) => x.mes))].sort().slice(-13);

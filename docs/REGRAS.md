@@ -1,7 +1,7 @@
 # Regras de negócio
 
 ## Fonte da identificação
-Tudo vem da **base de matrículas** `HOST_BASES\HTML_ANL_PG\BD_MATRICULAS\Base_Mat.*.xlsx` (a mais recente), lida no
+Tudo vem da **base de matrículas** `Base_Mat.*.xlsx` (em qualquer subpasta da HOST_BASES) (a mais recente), lida no
 navegador. Colunas usadas: NUM_LIGACAO, NOM_CLIENTE, CATEGORIA, Eco_total, VALIDA_DOC, SUPERINTENDENCIA (LESTE), além
 das descritivas (SUB_CATEGORIA, UTILIZACAO, carteira, curva, CIDADE, NOM_BAIRRO, médias de faturamento e arrecadação).
 O estudo "Condominios_Leste_Flags_Pagamento.xlsx" foi um esboço; serve só de gabarito para conferir as regras

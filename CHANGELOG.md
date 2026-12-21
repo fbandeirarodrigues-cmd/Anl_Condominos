@@ -95,3 +95,6 @@ Os **dados** não entram no repositório.
 - Menu lateral a partir de 1200 px; abaixo disso, a barra de abas no topo, agora com ícones. Não sai na impressão.
 - Tabelas mais estreitas para caber com o menu: cidade quebra linha, coluna Pagou quebra em telas menores que 1400 px, espaçamento das células menor.
 
+## 0.9.1 — 21/12/2026
+- Pastas livres: as bases são achadas pelo nome do arquivo ou pelo cabeçalho em qualquer subpasta da HOST_BASES (pode organizar as pastas por tipo). Base de matrículas também é reconhecida num Excel dentro de uma pasta com "Matrículas" no nome.
+- Textos de ajuda e tooltips sem os nomes de pasta antigos (HTML_ANL_PG, BD_MATRICULAS, SDC - Att).
