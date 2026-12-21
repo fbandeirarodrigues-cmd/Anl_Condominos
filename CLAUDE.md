@@ -11,7 +11,7 @@ no mesmo padrão do projeto DRE_ARREC.
 
 ## Dados: nunca entram no repositório
 - Não commitar planilhas, CSVs, os JSON de avaliações e tratativas, HTML gerados com dados nem a pasta `Historico_painel/` (já no `.gitignore`).
-- Não escrever o caminho completo do OneDrive (contém o nome de usuário); usar só `HOST_BASES\ANL_CONDOMINOS`.
+- Não escrever o caminho completo do OneDrive (contém o nome de usuário); usar só `HOST_BASES\...`. Avaliações e tratativas ficam em `HOST_BASES\Registros JSON`.
 - As bases são lidas só no navegador, pela pasta conectada (skill `conectar-pasta`, escopo `anl_condominos`).
 
 ## Regras de negócio

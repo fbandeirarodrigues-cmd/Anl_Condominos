@@ -98,3 +98,7 @@ Os **dados** não entram no repositório.
 ## 0.9.1 — 21/12/2026
 - Pastas livres: as bases são achadas pelo nome do arquivo ou pelo cabeçalho em qualquer subpasta da HOST_BASES (pode organizar as pastas por tipo). Base de matrículas também é reconhecida num Excel dentro de uma pasta com "Matrículas" no nome.
 - Textos de ajuda e tooltips sem os nomes de pasta antigos (HTML_ANL_PG, BD_MATRICULAS, SDC - Att).
+
+## 0.9.2 — 21/12/2026
+- Arquivos de registro na pasta "Registros JSON" da HOST_BASES: avaliações (`ajustes_condominios.json`) e tratativas (`tratativas_clientes.json`, o mesmo do One Page do DRE_ARREC).
+- Os arquivos antigos (`ANL_CONDOMINOS\ajustes_condominios.json` e `tratativas_clientes.json` solto na raiz) continuam sendo lidos e são juntados, sem repetir registros, no arquivo novo na próxima gravação.

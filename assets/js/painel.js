@@ -2,9 +2,9 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.9.1";
+const VERSAO_PAINEL = "0.9.2";
 const ESCOPO = "anl_condominos";
-const AJ_PADRAO = "ANL_CONDOMINOS/ajustes_condominios.json";
+const AJ_PADRAO = "Registros JSON/ajustes_condominios.json";
 
 const $ = (id) => document.getElementById(id);
 const nf = new Intl.NumberFormat("pt-BR");
@@ -158,12 +158,12 @@ function drawView(i) {
 const destino = (cam) => (PASTA_R ? PASTA_R.pasta + "\\" : "") + String(cam).replace(/\//g, "\\");
 
 /* ---------------- tratativas (compartilhadas com o One Page do DRE_ARREC) ----------------
-   Arquivo HOST_BASES/tratativas_clientes.json, o mesmo do One Page: o que for registrado lá aparece aqui e vice-versa.
+   Arquivo HOST_BASES/Registros JSON/tratativas_clientes.json, o mesmo do One Page (o antigo, solto na raiz, é lido e juntado): o que for registrado lá aparece aqui e vice-versa.
    Formato do One Page, sem nada a mais no topo: { "<ligação>": { nome, diretoria, hist: [{ em, plano, txt, deb, por }] } }.
    A gravação usa a mesma trava do One Page (Web Locks, mesmo site) e lê o arquivo na hora de gravar.
    Status do mês atual da janela: Pendente = sem tratativa no mês; Em andamento = com tratativa no mês e débito vencido;
    Recuperado = com tratativa no mês e sem débito vencido. */
-const TR_PADRAO = "tratativas_clientes.json";
+const TR_PADRAO = "Registros JSON/tratativas_clientes.json", TR_ANTIGO = "tratativas_clientes.json";
 const TR_TRAVA = "dre_arrec::json:tratativas_clientes.json"; // mesma trava do One Page
 const PLANOS = ["Contato", "Visita", "Corte", "Acordo", "Previsão"];
 let TR = {}, TR_CAM = TR_PADRAO, TR_LOCAL = false, TR_OLD = null, TRAT_X = null;
@@ -202,15 +202,18 @@ async function lerTratativas(r) {
   TR_LOCAL = r.gravavel === false; TR = {}; TR_CAM = TR_PADRAO; TR_OLD = null;
   const ler = async (re) => { const it = r.arquivos.find((a) => re.test(String(a.nome).replace(/\\/g, "/"))); if (!it) return null;
     const tx = new TextDecoder("utf-8").decode(await pasta.lerConteudo(it)); return tx.trim() ? JSON.parse(tx) : {}; };
-  try { TR = (await ler(/^tratativas_clientes\.json$/i)) || {}; }
+  // arquivo na pasta "Registros JSON"; o antigo, solto na raiz, é juntado (sem repetir) e levado para lá na próxima gravação
+  try { TR = (await ler(/^registros json\/tratativas_clientes\.json$/i)) || {}; }
   catch (e) { TR = {}; aviso('Não consegui ler "' + TR_PADRAO + '": as tratativas não aparecem. ' + (e.message || e), true); }
-  try { const old = await ler(/(^|\/)tratativas_condominios\.json$/i); if (old && old.lig && Object.keys(old.lig).length) { TR_OLD = old.lig; juntaTrat(TR, TR_OLD); } } catch (e) { /* arquivo antigo ilegível: ignora */ }
+  try { const raizAnt = await ler(/^tratativas_clientes\.json$/i); if (raizAnt && Object.keys(raizAnt).length) { TR_OLD = juntaTrat(TR_OLD || {}, raizAnt); juntaTrat(TR, raizAnt); } }
+  catch (e) { /* arquivo antigo ilegível: ignora */ }
+  try { const old = await ler(/(^|\/)tratativas_condominios\.json$/i); if (old && old.lig && Object.keys(old.lig).length) { TR_OLD = juntaTrat(TR_OLD || {}, old.lig); juntaTrat(TR, old.lig); } } catch (e) { /* arquivo antigo ilegível: ignora */ }
   if (TR_LOCAL) { try { const loc = JSON.parse(lsGet("tratativas") || "null"); if (loc) juntaTrat(TR, loc.lig || loc); } catch (e) { /* nada */ } }
 }
 // relê o arquivo compartilhado (para mostrar o que foi registrado no One Page depois que a página abriu)
 async function relerTrat() {
   if (TR_LOCAL || !pasta || !pasta.lerJson) return false;
-  try { const d = await pasta.lerJson(TR_PADRAO); if (!d) return false; if (TR_OLD) juntaTrat(d, TR_OLD); const mudou = JSON.stringify(d) !== JSON.stringify(TR); TR = d; return mudou; }
+  try { let d = await pasta.lerJson(TR_PADRAO); if (!d && !TR_OLD) return false; d = d || {}; if (TR_OLD) juntaTrat(d, TR_OLD); const mudou = JSON.stringify(d) !== JSON.stringify(TR); TR = d; return mudou; }
   catch (e) { return false; } // inválido no meio da sincronização: fica o que já estava
 }
 function abreTrat(l, msg) {
@@ -516,14 +519,14 @@ function regras() {
 <tr><td>Pessoa física ou sem indício no nome (pode ser vila ou casa de cômodos)</td><td>Baixa</td></tr></tbody></table>
 <p><b>Termos fortes:</b> ${lst(T.forte)}</p><p><b>Termos fracos:</b> ${lst(T.fraco)}</p><p><b>Titular não identificado:</b> ${lst(T.semTitular)}</p><p><b>Construtora:</b> ${lst(T.construtora)}</p><p><b>Nome de empresa:</b> ${lst(T.empresa)}</p>
 <p>Nomes comparados em maiúsculas, sem acento e em palavra inteira; "…" = qualquer final (COND… pega CONDOMINIO).</p>
-<h3>Avaliação no painel</h3><p>"É condomínio" vira <b>Confirmado</b> (entra mesmo se estiver fora do critério); "Não é" tira a ligação de todas as contas; "Em dúvida" mantém a probabilidade da regra. As avaliações ficam em <code>ANL_CONDOMINOS\\ajustes_condominios.json</code> na pasta conectada, com quem avaliou, quando e o histórico.</p>
+<h3>Avaliação no painel</h3><p>"É condomínio" vira <b>Confirmado</b> (entra mesmo se estiver fora do critério); "Não é" tira a ligação de todas as contas; "Em dúvida" mantém a probabilidade da regra. As avaliações ficam em <code>Registros JSON\\ajustes_condominios.json</code> na pasta conectada, com quem avaliou, quando e o histórico.</p>
 <h3>Pagamento e débito</h3><ul>
 <li>Janela: 3 meses seguidos de arrecadação, escolhidos no botão 📅 (padrão: os 3 mais recentes)${P.meses.length ? " (" + P.nomes.join(", ") + ")" : ""}. Pagou no mês = pagamento Quitada / a maior / a menor, com Data Crédito no mês.</li>
 <li>Débito vencido = maior valor entre o Saldo de contas e a soma das faturas da janela vencidas e não pagas (tolerância R$ 0,50). Sem débito vencido, o condomínio sai do radar.</li>
 <li>Visões exclusivas pelo padrão de pagamento; nas visões "Parou em ${esc(P.nomes[2] || "M")}" e "Pagou só ${esc(P.nomes[1] || "M-1")}" só entra quem já tem a fatura do mês vencida e em aberto.</li>
 <li>Ordem dos cards: primeiro quem não paga (sem pagamento nos 3 meses, parou de pagar), depois quem pula pagamento, e por último quem voltou a pagar ou paga todo mês. O card clicado escolhe a lista.</li>
 <li>Referências puladas: cada pagamento é ligado à referência que ele quita pelas colunas Mês e Ano (C e D) do Acomp. de Arrecadação. Na fatura aparece em que mês ela foi paga ("paga em dez"), e nas visões de quem voltou a pagar o resumo conta quem pagou referências atrasadas e quem pagou depois a fatura do mês pulado.</li>
-<li>Tratativas: clique no status (Pendente / Em andamento / Recuperado) em qualquer lista para registrar, escolhendo um plano de ação (Contato, Visita, Corte, Acordo ou Previsão) e escrevendo o texto. Ficam em <code>HOST_BASES\\tratativas_clientes.json</code>, o mesmo arquivo do One Page do DRE_ARREC: o que for registrado lá aparece aqui e vice-versa (o painel relê o arquivo ao abrir a tratativa, ao baixar Excel e ao voltar para a aba). Cada registro guarda data e hora, plano, texto, quem registrou e o débito vencido na hora. O status vale para o mês atual da janela: Pendente = sem tratativa no mês; Em andamento = com tratativa no mês e débito vencido; Recuperado = com tratativa no mês e sem débito vencido. A barra do Radar conta os pendentes entre os 30 maiores débitos (com os filtros da tela).</li>
+<li>Tratativas: clique no status (Pendente / Em andamento / Recuperado) em qualquer lista para registrar, escolhendo um plano de ação (Contato, Visita, Corte, Acordo ou Previsão) e escrevendo o texto. Ficam em <code>HOST_BASES\\Registros JSON\\tratativas_clientes.json</code>, o mesmo arquivo do One Page do DRE_ARREC: o que for registrado lá aparece aqui e vice-versa (o painel relê o arquivo ao abrir a tratativa, ao baixar Excel e ao voltar para a aba). Cada registro guarda data e hora, plano, texto, quem registrou e o débito vencido na hora. O status vale para o mês atual da janela: Pendente = sem tratativa no mês; Em andamento = com tratativa no mês e débito vencido; Recuperado = com tratativa no mês e sem débito vencido. A barra do Radar conta os pendentes entre os 30 maiores débitos (com os filtros da tela).</li>
 <li>Vários arquivos de arrecadação do mesmo mês (ex.: "26.12 - Acomp. de Arrecadação R1" e "R4") são somados.</li>
 <li>Recuperação: quem pagou em ${esc(P.abrev[0] || "M-2")} e não pagou em ${esc(P.abrev[1] || "M-1")}. Recuperou = pagou em ${esc(P.abrev[2] || "M")} e está sem débito; pagou parte = pagou e ainda deve; ainda não pagou = sem pagamento e com débito. Valor recuperado = pagamentos em ${esc(P.abrev[2] || "M")} de referências anteriores.</li></ul>`;
 }
@@ -742,7 +745,7 @@ async function lerAjustes(r) {
   const its = r.arquivos.filter((a) => Motor.ehAjustes(a.nome)).sort((a, b) => (a.nome.toLowerCase() === AJ_PADRAO.toLowerCase() ? -1 : 0) - (b.nome.toLowerCase() === AJ_PADRAO.toLowerCase() ? -1 : 0));
   AJ_LOCAL = r.gravavel === false;
   AJ = { versao: 1, lig: {} }; AJ_CAM = AJ_PADRAO;
-  // grava sempre em ANL_CONDOMINOS; um arquivo achado em outra subpasta é lido e levado para lá na próxima gravação
+  // grava sempre em "Registros JSON"; um arquivo achado em outra subpasta (ex.: ANL_CONDOMINOS) é lido e levado para lá na próxima gravação
   if (its[0]) {
     try { const t = new TextDecoder("utf-8").decode(await pasta.lerConteudo(its[0])); if (t.trim()) AJ = JSON.parse(t); AJ.lig = AJ.lig || {}; }
     catch (e) { aviso('Não consegui ler "' + its[0].nome + '": as avaliações não aparecem. ' + (e.message || e), true); }
@@ -780,7 +783,7 @@ async function processa(r) {
     const avs = [];
     if (!P.meses.length) avs.push("Sem arrecadação na pasta: radar e recuperação ficam ocultos.");
     if (P.sdcMotivo) avs.push("Saldo de contas não usado (" + P.sdcMotivo + ").");
-    if (r.gravavel !== false && !/^host_bases$/i.test(String(r.pasta).trim())) avs.push('A pasta conectada é "' + r.pasta + '", não a HOST_BASES: avaliações e tratativas vão para "' + destino("ANL_CONDOMINOS") + '". Para gravar em HOST_BASES\\ANL_CONDOMINOS, conecte a pasta HOST_BASES.');
+    if (r.gravavel !== false && !/^host_bases$/i.test(String(r.pasta).trim())) avs.push('A pasta conectada é "' + r.pasta + '", não a HOST_BASES: avaliações e tratativas vão para "' + destino("Registros JSON") + '". Para gravar em HOST_BASES\\Registros JSON, conecte a pasta HOST_BASES.');
     if (P.bd.semDoc) avs.push("A Base_Mat não tem a coluna VALIDA_DOC: ninguém conta como CNPJ válido.");
     aviso(avs.join(" "), avs.length > 0 && !P.meses.length);
   } catch (e) {
