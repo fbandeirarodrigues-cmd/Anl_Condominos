@@ -85,3 +85,8 @@ Os **dados** não entram no repositório.
 
 ## 0.8.1 — 21/12/2026
 - Listas da Recuperação (popup): nova coluna "Pagou" com os 3 meses da janela (verde = pagou, riscado = não pagou), como no radar.
+
+## 0.8.2 — 21/12/2026
+- Débito vencido em vermelho com ⚠ em todas as listas, popups, ficha e tratativa; totais de débito vencido dos resumos também em vermelho.
+- Faturas vencidas em aberto: valor e texto "⚠ vencida · aberto" em vermelho (antes laranja).
+

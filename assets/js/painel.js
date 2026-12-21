@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.8.1";
+const VERSAO_PAINEL = "0.8.2";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "ANL_CONDOMINOS/ajustes_condominios.json";
 
@@ -114,7 +114,7 @@ function drawRadarTudo(U) {
     const i = si, v = s.v, cids = [...new Set(s.L.map((x) => x.ci))].sort();
     const old = RS_UI[v.id] || (RS_UI[v.id] = { q: "", cid: "", top: 10, open: false });
     return `<div class="card full accs fixa" id="rv${i}"><div class="sum"><div class="sh"><h2 class="vh">${i + 1}. ${esc(v.nome)}${v.tag ? `<span class="tag pr">${v.tag}</span>` : ""}${chips(v.pat)}</h2>
-<div class="ss">${nf.format(s.L.length)} condomínios · ${mi(soma(s.L, (x) => x.dv))} de débito vencido · ${nf.format(soma(s.L, (x) => x.eco))} economias · ${nf.format(s.L.filter((x) => x.dv >= 5000).length)} acima de R$ 5 mil${atrasadas(s)}${s.exN ? ` · <span title="Têm esse padrão de pagamento, mas não entram na lista">${nf.format(s.exN)} ${esc(v.ex)}</span>` : ""}</div>
+<div class="ss">${nf.format(s.L.length)} condomínios · <b class="dvv">${mi(soma(s.L, (x) => x.dv))}</b> de débito vencido · ${nf.format(soma(s.L, (x) => x.eco))} economias · ${nf.format(s.L.filter((x) => x.dv >= 5000).length)} acima de R$ 5 mil${atrasadas(s)}${s.exN ? ` · <span title="Têm esse padrão de pagamento, mas não entram na lista">${nf.format(s.exN)} ${esc(v.ex)}</span>` : ""}</div>
 <div class="rz">${porCidade(s.L) || "—"}</div></div><div class="acts"><button type="button" class="xbtn" data-rx="${i}">Exportar em Excel</button></div></div>
 <div class="tools"><input type="search" data-rq="${i}" value="${esc(old.q)}" placeholder="Buscar condomínio, ligação ou bairro" aria-label="Buscar"><select data-rcid="${i}" aria-label="Cidade"><option value="">Todas as cidades</option>${cids.map((c) => `<option${c === old.cid ? " selected" : ""} value="${esc(c)}">${esc(cap(c))}</option>`).join("")}</select></div>
 <div class="tw"><table><thead><tr><th>#</th><th>Condomínio</th><th>Ligação</th><th>Cidade</th><th class="num">Econ.</th><th>Pagou</th>${P.refs.map((r) => `<th class="num">Fatura ${esc(r)}</th>`).join("")}<th class="num">Saldo de contas</th><th class="num">Débito vencido</th><th>Tratativa</th></tr></thead><tbody id="rvb${i}"></tbody></table></div>
@@ -139,15 +139,17 @@ function listaView(i) {
   const s = RS[i], u = RS_UI[s.v.id], q = u.q.toLowerCase();
   return s.L.filter((x) => (!u.cid || x.ci === u.cid) && (!q || (x.c + " " + x.l + " " + x.ba).toLowerCase().includes(q)));
 }
+/* débito vencido: valor em vermelho com ⚠ quando maior que zero */
+function dvTxt(v) { return v > 0 ? `<b class="dvv" title="Débito vencido">⚠ ${brl(v)}</b>` : "—"; }
 function fcel(f) {
   if (f[0] === null) return '<td class="num" style="color:var(--muted)">—<small>sem fatura</small></td>';
   const pe = f[4] || [], pg = pe.length ? `<small class="pe" title="${esc(pe.map((p) => ab(p[0]) + ": " + brl(p[1])).join("\n"))}">${f[3] === 3 ? "paga" : "pagou parte"} em ${pe.map((p) => ab(p[0])).join(" e ")}</small>` : "";
-  return `<td class="num${f[3] === 0 ? " ven" : ""}">${brl(f[0])}<small>${f[3] === 0 ? "vencida · aberto " + brl(f[2]) : RST[f[3]]}${f[1] ? " · " + f[1].slice(8, 10) + "/" + f[1].slice(5, 7) : ""}</small>${pg}</td>`;
+  return `<td class="num${f[3] === 0 ? " ven" : ""}">${brl(f[0])}<small>${f[3] === 0 ? "⚠ vencida · aberto " + brl(f[2]) : RST[f[3]]}${f[1] ? " · " + f[1].slice(8, 10) + "/" + f[1].slice(5, 7) : ""}</small>${pg}</td>`;
 }
 const nomeCel = (x) => `<td class="cli"><button type="button" class="lk" data-ficha="${esc(x.l)}">${esc(x.c || "(sem nome)")}</button>${ppTag(x)}${x.tt ? '<span class="tag w" title="O nome no pagamento é diferente do cadastro">TROCA DE TITULAR?</span>' : ""}<small>${esc(cap(x.ba))}${x.mo ? " · " + esc(MOT_CURTO[x.mo] || "") : ""}</small></td>`;
 function drawView(i) {
   const L = listaView(i), u = RS_UI[RS[i].v.id], n = Math.min(u.top, L.length);
-  $("rvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td class="lg">${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td class="num">${nf.format(x.eco)}</td><td style="white-space:nowrap">${chipsX(x)}</td>${x.fr.map(fcel).join("")}<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td><td class="num"><b>${brl(x.dv)}</b></td>${celTrat(x)}</tr>`).join("")
+  $("rvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td class="lg">${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td class="num">${nf.format(x.eco)}</td><td style="white-space:nowrap">${chipsX(x)}</td>${x.fr.map(fcel).join("")}<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td><td class="num">${dvTxt(x.dv)}</td>${celTrat(x)}</tr>`).join("")
     || `<tr><td colspan="${9 + P.refs.length}" style="padding:24px;text-align:center;color:var(--muted)">Nenhum condomínio encontrado.</td></tr>`;
   $("rvc" + i).textContent = L.length ? `${n} de ${nf.format(L.length)} condomínios, do maior débito vencido para o menor. A exportação traz a lista completa.` : "";
   document.querySelector(`[data-rmais="${i}"]`).hidden = n >= L.length;
@@ -215,7 +217,7 @@ function abreTrat(l, msg) {
   const x = R.L.find((y) => y.l === l); if (!x) return; TRAT_X = x;
   const h = histTrat(l).slice().reverse(), ven = x.fr.filter((f) => f[3] === 0).map((f) => f[1].slice(8, 10) + "/" + f[1].slice(5, 7));
   $("tratH").textContent = x.c || "(sem nome)";
-  $("tratN").innerHTML = `Ligação <b>${esc(x.l)}</b> · ${esc(cap(x.ci))} · ${nf.format(x.eco)} economias · débito vencido <b>${brl(x.dv)}</b>${ven.length ? " · venc. " + ven.join(" e ") : ""} &nbsp;${chipTrat(x).replace("<button", '<span').replace("</button>", "</span>")}`;
+  $("tratN").innerHTML = `Ligação <b>${esc(x.l)}</b> · ${esc(cap(x.ci))} · ${nf.format(x.eco)} economias · débito vencido ${dvTxt(x.dv)}${ven.length ? " · venc. " + ven.join(" e ") : ""} &nbsp;${chipTrat(x).replace("<button", '<span').replace("</button>", "</span>")}`;
   $("tratB").innerHTML = `<div class="planos" role="radiogroup" aria-label="Plano de ação"><span>Plano de ação</span>${PLANOS.map((p) => `<button type="button" class="plano" data-plano="${p}" role="radio" aria-checked="false">${p}</button>`).join("")}</div>
 <label for="tTxt">Nova tratativa</label><textarea id="tTxt" rows="3" placeholder="Ex.: falei com o síndico, prometeu pagar a fatura de novembro até 20/12."></textarea>
 <div class="g2"><div><label for="tQuem">Seu nome</label><input id="tQuem" value="${esc(QUEM)}"></div><div style="display:flex;align-items:flex-end;gap:10px"><button type="button" class="btn" id="tSalva">Salvar tratativa</button><span class="msg${msg && msg.erro ? " erro" : ""}" id="tMsg" role="status">${msg ? esc(msg.txt) : ""}</span></div></div>
@@ -259,7 +261,7 @@ function abreRadarTrat(k) {
   const cols = [["#", (x, j) => `<td class="num" style="color:var(--muted)">${j + 1}</td>`], ["Condomínio", nomeCel], ["Ligação", (x) => `<td class="lg">${esc(x.l)}</td>`], ["Cidade", (x) => `<td>${esc(cap(x.ci))}</td>`],
     ["Pagou", (x) => `<td style="white-space:nowrap">${chipsX(x)}</td>`]]
     .concat(k === "rec" ? [["Débito na tratativa", (x) => `<td class="num">${debTr(x) != null ? brl(debTr(x)) : "—"}</td>`, 1]] : [])
-    .concat([["Débito vencido hoje", (x) => `<td class="num"><b>${brl(x.dv)}</b></td>`, 1], ["Última tratativa", (x) => { const h = histTrat(x.l); return `<td>${h.length ? dataHora(h[h.length - 1].em) : "—"}</td>`; }], ["Tratativa", celTrat]]);
+    .concat([["Débito vencido hoje", (x) => `<td class="num">${dvTxt(x.dv)}</td>`, 1], ["Última tratativa", (x) => { const h = histTrat(x.l); return `<td>${h.length ? dataHora(h[h.length - 1].em) : "—"}</td>`; }], ["Tratativa", celTrat]]);
   abreLista({ L, cols, titulo: "Tratativas de " + m + " · " + A[k][0],
     nota: { rec: `Condomínios com tratativa em ${m} que já não têm débito vencido.`, and: `Condomínios com tratativa em ${m} que ainda têm débito vencido.`, pend: `Condomínios do top 30 por débito vencido (com os filtros da tela) sem tratativa registrada em ${m}.` }[k],
     chips: ["rec", "and", "pend"].map((c) => `<button type="button" class="chip" data-trg="${c}" aria-pressed="${c === k}">${A[c][0]} <em>${nf.format(A[c][1].length)}</em></button>`).join(""),
@@ -368,7 +370,7 @@ function ctxRec(r, G) {
   function monta(i) {
     if (!REC) return "";
     const rows = Object.entries(REC.cid[i]).sort((a, b) => b[1][0] - a[1][0]), T = rows.reduce((s, r) => [s[0] + r[1][0], s[1] + r[1][1], s[2] + r[1][2]], [0, 0, 0]);
-    const l = (r) => `<td>${nf.format(r[0])}</td><td>${nf.format(r[1])}</td><td>${r[2] ? brl(r[2]) : "—"}</td>`;
+    const l = (r) => `<td>${nf.format(r[0])}</td><td>${nf.format(r[1])}</td><td>${r[2] ? `<b class="dvv">${brl(r[2])}</b>` : "—"}</td>`;
     return `<h4>${GR()[i][0]} · ${nf.format(REC.g[i])} condomínios (${pct(REC.g[i], REC.n1)})</h4><table><thead><tr><th>Cidade</th><th>Condomínios</th><th>Economias</th><th>Débito vencido</th></tr></thead><tbody>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td>${l(v)}</tr>`).join("")}<tr class="t"><td>Total</td>${l(T)}</tr></tbody></table>`;
   }
   function pos(e) { const w = tip.offsetWidth, h = tip.offsetHeight; let x = e.clientX + 16, y = e.clientY + 16; if (x + w > innerWidth - 8) x = e.clientX - w - 16; if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8); tip.style.left = Math.max(8, x) + "px"; tip.style.top = y + "px"; }
@@ -394,7 +396,7 @@ function abreRec(g) {
   const tot = soma(L, (x) => (g === 2 ? x.dv : x.rp));
   const cols = [["#", (x, j) => `<td class="num" style="color:var(--muted)">${j + 1}</td>`], ["Condomínio", nomeCel], ["Ligação", (x) => `<td class="lg">${esc(x.l)}</td>`], ["Cidade", (x) => `<td>${esc(cap(x.ci))}</td>`],
     ["Econ.", (x) => `<td class="num">${nf.format(x.eco)}</td>`, 1], ["Pagou", (x) => `<td style="white-space:nowrap">${chipsX(x)}</td>`], ["Pagou em " + a0, (x) => `<td class="num">${brl(x.vm[0])}</td>`, 1]]
-    .concat(g === 2 ? [["Débito vencido", (x) => `<td class="num"><b>${brl(x.dv)}</b></td>`, 1]] : [["Faturas pagas (NF)", (x) => `<td class="num">${nf.format(x.nf)}</td>`, 1], ["Valor recuperado", (x) => `<td class="num"><b>${brl(x.rp)}</b></td>`, 1], ["Débito vencido", (x) => `<td class="num">${brl(x.dv)}</td>`, 1]])
+    .concat(g === 2 ? [["Débito vencido", (x) => `<td class="num">${dvTxt(x.dv)}</td>`, 1]] : [["Faturas pagas (NF)", (x) => `<td class="num">${nf.format(x.nf)}</td>`, 1], ["Valor recuperado", (x) => `<td class="num"><b>${brl(x.rp)}</b></td>`, 1], ["Débito vencido", (x) => `<td class="num">${brl(x.dv)}</td>`, 1]])
     .concat([["Tratativa", celTrat], ["Saldo de contas", (x) => `<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td>`, 1]]);
   abreLista({ g, L, cols, titulo: ["Condomínios recuperados em ", "Pagaram parte das pendências em ", "Ainda não pagaram em "][g] + a2,
     nota: nf.format(L.length) + " condomínios · " + brl(tot) + (g === 2 ? " de débito vencido. Pagaram em " + a0 + ", não pagaram em " + P.nomes[1] + " nem em " + a2 + "." : " pagos em pendências (referências anteriores a " + a2 + ")."),
@@ -434,7 +436,7 @@ const avBtns = (x) => { const a = aval(x), s = a ? a.s : ""; return `<span class
 function listaCad(i) { const s = CS[i], q = CAD_UI[s.c.id].q.toLowerCase(); return s.L.filter((x) => !q || (x.c + " " + x.l + " " + x.ba).toLowerCase().includes(q)); }
 function drawCadView(i) {
   const L = listaCad(i), u = CAD_UI[CS[i].c.id], n = Math.min(u.top, L.length);
-  $("cvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td class="lg">${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td>${esc(x.cat)}<small>${esc(x.ut)}</small></td><td class="num">${nf.format(x.eco)}</td><td>${esc(x.doc)}</td><td class="num">${x.fm ? neg(x.fm, brl(x.fm)) : "—"}</td><td class="num">${x.dvH ? "<b>" + brl(x.dvH) + "</b>" : "—"}</td>${celTrat(x)}<td>${avBtns(x)}</td></tr>`).join("")
+  $("cvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td class="lg">${esc(x.l)}</td><td style="white-space:nowrap">${esc(cap(x.ci))}</td><td>${esc(x.cat)}<small>${esc(x.ut)}</small></td><td class="num">${nf.format(x.eco)}</td><td>${esc(x.doc)}</td><td class="num">${x.fm ? neg(x.fm, brl(x.fm)) : "—"}</td><td class="num">${dvTxt(x.dvH)}</td>${celTrat(x)}<td>${avBtns(x)}</td></tr>`).join("")
     || `<tr><td colspan="11" style="padding:24px;text-align:center;color:var(--muted)">Nada aqui com os filtros atuais.</td></tr>`;
   $("cvc" + i).textContent = L.length ? `${n} de ${nf.format(L.length)}, do maior débito vencido para o menor (depois, maior faturamento médio).` : "";
   document.querySelector(`[data-cmais="${i}"]`).hidden = n >= L.length;
@@ -452,8 +454,8 @@ function abreFicha(l) {
 ${it("Documento", esc(x.doc))}${it("Carteira · curva", esc(x.mc) + " · " + esc(x.cu))}${it("Medidor", esc(x.md))}
 ${it("Cidade · bairro", esc(cap(x.ci)) + " · " + esc(cap(x.ba)))}${it("Endereço", esc(x.en))}${it("Situação da ligação", esc(x.sl))}
 ${it("Média faturamento", x.fm ? neg(x.fm, brl(x.fm)) : "")}${it("Média arrecadação", x.am ? neg(x.am, brl(x.am)) : "")}${it("Pagou", P.meses.length ? chipsX(x) : "")}
-${P.refs.map((r, k) => it("Fatura " + r, x.fr[k][0] === null ? "sem fatura" : brl(x.fr[k][0]) + " · " + RST[x.fr[k][3]] + (x.fr[k][3] === 0 ? " · aberto " + brl(x.fr[k][2]) : "") + ((x.fr[k][4] || []).length ? " · pago em " + x.fr[k][4].map((p) => ab(p[0]) + " " + brl(p[1])).join(", ") : ""))).join("")}
-${it("Saldo de contas", P.temSdc ? brl(x.sd) + (x.nc ? " · " + x.nc + " contas" : "") : "")}${it("Débito vencido", "<b>" + brl(x.dv) + "</b>")}${it("Tratativa", chipTrat(x))}</dl>
+${P.refs.map((r, k) => it("Fatura " + r, x.fr[k][0] === null ? "sem fatura" : brl(x.fr[k][0]) + " · " + RST[x.fr[k][3]] + (x.fr[k][3] === 0 ? ' · <b class="dvv">⚠ aberto ' + brl(x.fr[k][2]) + "</b>" : "") + ((x.fr[k][4] || []).length ? " · pago em " + x.fr[k][4].map((p) => ab(p[0]) + " " + brl(p[1])).join(", ") : ""))).join("")}
+${it("Saldo de contas", P.temSdc ? brl(x.sd) + (x.nc ? " · " + x.nc + " contas" : "") : "")}${it("Débito vencido", dvTxt(x.dv))}${it("Tratativa", chipTrat(x))}</dl>
 <div class="fb"><h3>É condomínio?</h3>
 <div class="av"><button type="button" class="sim" data-fs="sim" aria-pressed="${a.s === "sim"}">É condomínio</button><button type="button" class="nao" data-fs="nao" aria-pressed="${a.s === "nao"}">Não é</button><button type="button" class="dv" data-fs="duvida" aria-pressed="${a.s === "duvida"}">Em dúvida</button><button type="button" data-fs="">Limpar</button></div>
 <div class="g2"><div><label for="fNome">Nome correto (se for diferente)</label><input id="fNome" value="${esc(a.nome || "")}"></div><div><label for="fCnpj">CNPJ (se souber)</label><input id="fCnpj" value="${esc(a.cnpj || "")}" inputmode="numeric"></div></div>
@@ -644,7 +646,7 @@ function redesenha() {
   if (!R) return;
   lembraAbertos();
   const U = filtrado();
-  $("fRes").innerHTML = `<b>${nf.format(U.length)}</b> condomínios · ${nf.format(soma(U, (x) => x.eco))} economias · ${mi(soma(U, (x) => x.dv))} de débito vencido`;
+  $("fRes").innerHTML = `<b>${nf.format(U.length)}</b> condomínios · ${nf.format(soma(U, (x) => x.eco))} economias · <b class="dvv">${mi(soma(U, (x) => x.dv))}</b> de débito vencido`;
   montaFiltros();
   drawRadarTudo(U);
   $("abN0").textContent = RS.length ? nf.format(RS.reduce((a, s) => a + s.L.length, 0)) : "";

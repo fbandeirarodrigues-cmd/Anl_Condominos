@@ -102,7 +102,8 @@ tbody tr:nth-child(even){background:var(--zebra)}tbody tr:hover{background:var(-
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}td.num{font-family:var(--cond)}
 td.lg{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
 td small{display:block;color:var(--muted);font-size:11px;white-space:normal;overflow-wrap:normal}
-td.ven small{color:var(--laranja-tx);font-weight:600}
+td.ven,td.ven small{color:var(--pitanga-tx);font-weight:600}
+.dvv,b.dvv,.fres b.dvv,.accs .rz b.dvv,.intro .meta b.dvv{color:var(--pitanga-tx);white-space:nowrap}
 .cli{min-width:150px;overflow-wrap:normal}.cli b{font-weight:600}
 .cli .lk{border:0;background:none;padding:0;font:600 13px var(--body);color:var(--ink);cursor:pointer;text-align:left}.cli .lk:hover{color:var(--azul);text-decoration:underline}
 .more{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--muted);font-size:12px;gap:10px;flex-wrap:wrap}
