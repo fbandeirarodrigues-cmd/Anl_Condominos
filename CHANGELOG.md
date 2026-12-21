@@ -90,3 +90,8 @@ Os **dados** não entram no repositório.
 - Débito vencido em vermelho com ⚠ em todas as listas, popups, ficha e tratativa; totais de débito vencido dos resumos também em vermelho.
 - Faturas vencidas em aberto: valor e texto "⚠ vencida · aberto" em vermelho (antes laranja).
 
+## 0.9.0 — 21/12/2026
+- Menu lateral fixo à esquerda (padrão DRE_ARREC v3.21.0, skill menu-lateral): marca "Águas do Rio · Análise de condomínios", grupos Acompanhamento (Radar de fuga, Recuperação), Cadastro e Referência (Regras), ícones próprios (radar, tendência, prédio, documento) e rodapé "Superintendência Leste".
+- Menu lateral a partir de 1200 px; abaixo disso, a barra de abas no topo, agora com ícones. Não sai na impressão.
+- Tabelas mais estreitas para caber com o menu: cidade quebra linha, coluna Pagou quebra em telas menores que 1400 px, espaçamento das células menor.
+

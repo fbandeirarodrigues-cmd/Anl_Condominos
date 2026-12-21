@@ -6,7 +6,7 @@
 <title>Condomínios · Leste</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/painel.css?v=9">
+<link rel="stylesheet" href="assets/css/painel.css?v=10">
 </head>
 <body>
 <div class="topo"><div class="in">
@@ -30,10 +30,15 @@
 </div></div>
 
 <nav class="abas" id="abas" aria-label="Análises" hidden><div class="in" role="tablist">
-  <button type="button" role="tab" data-aba="radar" aria-selected="true">Radar de fuga<span class="n" id="abN0"></span></button>
-  <button type="button" role="tab" data-aba="rec" aria-selected="false">Recuperação<span class="n" id="abN1"></span></button>
-  <button type="button" role="tab" data-aba="cad" aria-selected="false">Cadastro<span class="n" id="abN2"></span></button>
-  <button type="button" role="tab" data-aba="par" aria-selected="false">Regras</button>
+  <div class="abas-marca"><b>Águas do Rio</b><small>Análise de condomínios</small></div>
+  <div class="abas-grupo">Acompanhamento</div>
+  <button type="button" role="tab" data-aba="radar" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6.4-6.4"/><circle cx="12" cy="12" r="1.2"/></svg><span>Radar de fuga</span><span class="n" id="abN0"></span></button>
+  <button type="button" role="tab" data-aba="rec" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 7-7"/><path d="M15 8h5v5"/></svg><span>Recuperação</span><span class="n" id="abN1"></span></button>
+  <div class="abas-grupo">Cadastro</div>
+  <button type="button" role="tab" data-aba="cad" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M11 21v-3h2v3"/></svg><span>Cadastro</span><span class="n" id="abN2"></span></button>
+  <div class="abas-grupo">Referência</div>
+  <button type="button" role="tab" data-aba="par" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Regras</span></button>
+  <div class="abas-rodape"><b>Superintendência Leste</b><small>Comercial</small></div>
 </div></nav>
 
 <div class="wrap">
@@ -113,6 +118,6 @@
 <script src="assets/js/bases-excel.js?v=2"></script>
 <script src="assets/js/classificacao.js?v=2"></script>
 <script src="assets/js/motor.js?v=3"></script>
-<script src="assets/js/painel.js?v=11"></script>
+<script src="assets/js/painel.js?v=12"></script>
 </body>
 </html>
