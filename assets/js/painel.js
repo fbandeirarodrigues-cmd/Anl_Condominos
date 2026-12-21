@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.8.0";
+const VERSAO_PAINEL = "0.8.1";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "ANL_CONDOMINOS/ajustes_condominios.json";
 
@@ -393,7 +393,7 @@ function abreRec(g) {
   const a0 = P.abrev[0], a2 = P.nomes[2];
   const tot = soma(L, (x) => (g === 2 ? x.dv : x.rp));
   const cols = [["#", (x, j) => `<td class="num" style="color:var(--muted)">${j + 1}</td>`], ["Condomínio", nomeCel], ["Ligação", (x) => `<td class="lg">${esc(x.l)}</td>`], ["Cidade", (x) => `<td>${esc(cap(x.ci))}</td>`],
-    ["Econ.", (x) => `<td class="num">${nf.format(x.eco)}</td>`, 1], ["Pagou em " + a0, (x) => `<td class="num">${brl(x.vm[0])}</td>`, 1]]
+    ["Econ.", (x) => `<td class="num">${nf.format(x.eco)}</td>`, 1], ["Pagou", (x) => `<td style="white-space:nowrap">${chipsX(x)}</td>`], ["Pagou em " + a0, (x) => `<td class="num">${brl(x.vm[0])}</td>`, 1]]
     .concat(g === 2 ? [["Débito vencido", (x) => `<td class="num"><b>${brl(x.dv)}</b></td>`, 1]] : [["Faturas pagas (NF)", (x) => `<td class="num">${nf.format(x.nf)}</td>`, 1], ["Valor recuperado", (x) => `<td class="num"><b>${brl(x.rp)}</b></td>`, 1], ["Débito vencido", (x) => `<td class="num">${brl(x.dv)}</td>`, 1]])
     .concat([["Tratativa", celTrat], ["Saldo de contas", (x) => `<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td>`, 1]]);
   abreLista({ g, L, cols, titulo: ["Condomínios recuperados em ", "Pagaram parte das pendências em ", "Ainda não pagaram em "][g] + a2,

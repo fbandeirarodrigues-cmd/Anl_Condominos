@@ -82,3 +82,6 @@ Os **dados** não entram no repositório.
 - As tratativas registradas na v0.7.0 em `ANL_CONDOMINOS\tratativas_condominios.json` aparecem e são levadas para o arquivo
   compartilhado na próxima gravação (sem repetir registros).
 - O topo mostra onde ficam as avaliações e as tratativas.
+
+## 0.8.1 — 21/12/2026
+- Listas da Recuperação (popup): nova coluna "Pagou" com os 3 meses da janela (verde = pagou, riscado = não pagou), como no radar.
