@@ -101,14 +101,14 @@
   function ehAjustes(caminho) { return /(^|\/)ajustes_condominios\.json$/i.test(String(caminho).replace(/\\/g, "/")); }
   function candidato(it) {
     const n = nomeArq(it);
-    return !n.startsWith("~$") && (/\.(csv|txt)$/i.test(n) || ehBdXlsx(it.nome) || ehSdcXlsx(it.nome));
+    return !n.startsWith("~$") && (/\.(csv|txt)$/i.test(n) || ehBdXlsx(it.nome) || ehSdcXlsx(it.nome) || !!(global.Carteira && global.Carteira.eh(it.nome)));
   }
   async function identificar(arquivos) {
     const arr = [], fat = [], sdc = [], bd = [];
     for (const it of arquivos) {
       const nome = nomeArq(it);
       if (nome.startsWith("~$")) continue;
-      if (/\.xlsx$/i.test(nome)) { if (ehBdXlsx(it.nome)) bd.push({ it }); else if (ehSdcXlsx(it.nome)) sdc.push({ it, tipo: "xlsx" }); continue; }
+      if (/\.xlsx$/i.test(nome)) { if (global.Carteira && global.Carteira.eh(it.nome)) continue; if (ehBdXlsx(it.nome)) bd.push({ it }); else if (ehSdcXlsx(it.nome)) sdc.push({ it, tipo: "xlsx" }); continue; }
       if (!/\.(csv|txt)$/i.test(nome)) continue;
       let h; try { h = await cabecalho(it.arquivo); } catch (e) { continue; }
       const c = h.cab;
@@ -132,6 +132,7 @@
       arr: recente(arr, (x) => x.mes + "|" + base(x)).sort((a, b) => a.mes.localeCompare(b.mes) || base(a).localeCompare(base(b))),
       fat: recente(fat, (x) => x.ciclo + "|" + base(x)).sort((a, b) => a.ciclo.localeCompare(b.ciclo) || base(a).localeCompare(base(b))),
       bd: bd.sort(maisNovo), sdc: sdc.sort(maisNovo),
+      car: global.Carteira ? global.Carteira.identificar(arquivos) : [], // Carteira Executiva (carteira.js): o mais recente de cada tipo
     };
   }
 
@@ -262,6 +263,12 @@
       if (!sdcOk) sdcMotivo = '"' + nomeArq(S.it) + '" não tem as colunas NUM_LIGACAO e Saldo_total';
       else { const d = /(\d{2})\.(\d{2})(?:\.(\d{2}))?/.exec(nomeArq(S.it)); sdcData = d && d[3] ? d[3] + "/" + d[2] + "/20" + d[1] : S.it.modificado ? dia(new Date(S.it.modificado)).split("-").reverse().join("/") : ""; }
     } catch (e) { sdcMotivo = 'erro ao ler "' + nomeArq(S.it) + '": ' + (e && e.message || e); sdc.clear(); sdcOk = false; }
+    /* 4b) Carteira Executiva (opcional): responsável de cada condomínio [executivo GC Privado, analista judicial, faturão] */
+    let EX = {}, carArqs = [], carMotivo = "";
+    if (global.Carteira && id.car.length) {
+      const c = await global.Carteira.ler(id.car, { lerArquivo: arquivo, aceita: (l) => U.has(l), prog });
+      EX = c.ex; carArqs = c.arqs; carMotivo = c.motivo;
+    }
     prog("Calculando...", 0.995);
 
     /* 5) uma linha por ligação, com os dados brutos por mês (raw); Motor.janela preenche os campos da janela escolhida */
@@ -270,7 +277,7 @@
       const o = pg.get(l), s0 = sdc.get(l);
       let en = "", sl = ""; const fat = {};
       CIC.forEach((c) => { const fa = fats.get(c).get(l); if (!fa) return; fat[c] = [r2(fa.s), fa.v]; if (fa.en) en = fa.en; if (fa.sl) sl = fa.sl; });
-      L.push(Object.assign(b, { en, sl, tt: o && o.nm && norm(o.nm) !== norm(b.c) ? 1 : 0,
+      L.push(Object.assign(b, { en, sl, ex: EX[l] || null, tt: o && o.nm && norm(o.nm) !== norm(b.c) ? 1 : 0,
         raw: { pm: o ? o.pm : 0, vm: o ? o.vm.map(r2) : [], pr: o ? o.pr : {}, rp: o ? o.rp.map(r2) : [], nf: o ? o.nfs.map((s) => (s ? s.size : 0)) : [], fat,
           sd: s0 && s0.sd > 0 ? [r2(s0.sd), Math.round(s0.nc), r2(s0.mu), r2(s0.ju)] : null } }));
     }
@@ -297,7 +304,7 @@
           nome: fatUsa.filter((x) => x.ciclo === CIC[CIC.length - 1]).map((x) => nomeArq(x.it)).join(", "), mod: fatUsa.filter((x) => x.ciclo === CIC[CIC.length - 1]).map((x) => md(x.it)).sort()[0] || "", diario: 1 }] : []),
         { tipo: "sdc", rot: "Saldo de contas", nome: S ? nomeArq(S.it) : "", mod: S ? md(S.it) : "", diario: 1 },
       ],
-      fontes: [BD, ...arrUsa, ...fatUsa].concat(S ? [S] : []).map((x) => nomeArq(x.it)),
+      fontes: [BD, ...arrUsa, ...fatUsa].concat(S ? [S] : []).map((x) => nomeArq(x.it)).concat(carArqs), car: carArqs, carMotivo,
     };
     prog("Pronto.", 1);
     return { per, L };
@@ -350,9 +357,9 @@
   /* chave de cache: arquivos usados + dia. Subir "cdN" quando montar() passar a devolver algo diferente. */
   async function assinatura(arquivos, hoje) {
     const id = await identificar(arquivos);
-    const it = [...id.bd.slice(0, 1), ...id.arr, ...id.fat, ...id.sdc.slice(0, 1)].map((x) => x.it);
+    const it = [...id.bd.slice(0, 1), ...id.arr, ...id.fat, ...id.sdc.slice(0, 1), ...id.car].map((x) => x.it);
     const h = hoje || new Date();
-    return [dia(h), "cd3"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [dia(h), "cd4"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.Motor = { montar, janela, atuaisPossiveis, mesAnt, mesSeg, identificar, assinatura, candidato, ehAjustes, ehBdXlsx, ehSdcXlsx, MESES, AB };

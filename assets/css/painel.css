@@ -107,7 +107,7 @@ td small{display:block;color:var(--muted);font-size:11px;white-space:normal;over
 td.ven,td.ven small{color:var(--pitanga-tx);font-weight:600}
 .dvv,b.dvv,.fres b.dvv,.accs .rz b.dvv,.intro .meta b.dvv{color:var(--pitanga-tx)}
 @media (max-width:1399px){td.pg .pats{flex-wrap:wrap}}
-.cli{min-width:120px;overflow-wrap:normal}.cli b{font-weight:600}
+.cli{min-width:120px;overflow-wrap:normal}.cli b{font-weight:600}.exe{color:#0027BD;font-weight:700}td.pg{white-space:nowrap}
 .cli .lk{border:0;background:none;padding:0;font:600 13px var(--body);color:var(--ink);cursor:pointer;text-align:left}.cli .lk:hover{color:var(--azul);text-decoration:underline}
 .more{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--muted);font-size:12px;gap:10px;flex-wrap:wrap}
 .msg{font-size:12px;color:var(--muted);min-height:18px;margin-top:6px}
