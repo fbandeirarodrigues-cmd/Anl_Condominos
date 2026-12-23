@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.9.2";
+const VERSAO_PAINEL = "0.10.0";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "Registros JSON/ajustes_condominios.json";
 

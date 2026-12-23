@@ -102,3 +102,6 @@ Os **dados** não entram no repositório.
 ## 0.9.2 — 21/12/2026
 - Arquivos de registro na pasta "Registros JSON" da HOST_BASES: avaliações (`ajustes_condominios.json`) e tratativas (`tratativas_clientes.json`, o mesmo do One Page do DRE_ARREC).
 - Os arquivos antigos (`ANL_CONDOMINOS\ajustes_condominios.json` e `tratativas_clientes.json` solto na raiz) continuam sendo lidos e são juntados, sem repetir registros, no arquivo novo na próxima gravação.
+
+## 0.10.0 — 23/12/2026
+- Padrão do Guia de Marca Aegea (skill `marca-aegea`): logo Águas do Rio em vetor no topo do menu lateral e cabeçalho com a textura "Lençóis" (embutida no CSS); botões e status do cabeçalho com fundo azul translúcido para manter a leitura.
