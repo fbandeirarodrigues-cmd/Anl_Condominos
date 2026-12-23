@@ -41,6 +41,35 @@
   const ESP = { g: [["matricula"], ["executivo"], "A", "D"], j: [["matriculaindividual", "matricula"], ["analistas", "analista"], "B", "C"], p: [["numligacao", "matricula"], ["faturao"], "A", "C"] };
   const ligTxt = (v) => (typeof v === "number" ? String(Math.round(v)) : String(v == null ? "" : v).replace(/\D/g, "").replace(/^0+/, ""));
 
+  /* faturão abreviado para a tela: "99 - SECRETARIA DE EDUCAÇÃO SÃO GONÇALO" -> "99 · Sec. Educação SG" (mesma função do DRE_ARREC) */
+  function abrevFaturao(s) {
+    s = String(s || "").replace(/\s+/g, " ").trim(); if (!s) return "";
+    const m = /^(\d+)\s*-\s*(.*)$/.exec(s), cod = m ? m[1] : "", r0 = m ? m[2] : s;
+    const sa = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+    let r = " " + sa(r0).replace(/[.\-–]/g, " ").replace(/\s+/g, " ") + " ";
+    const T = [
+      [/ (DO )?(MUNICIPIO|CIDADE) (DE |DO )?RIO DE JANEIRO | RIO DE JANEIRO | (DO )?RJ /g, " RJ "], [/ (DE |DA )?SAO GONCALO | (DE )?SG /g, " SG "], [/ (DE )?MARICA /g, " MAR "], [/ (DE )?ITABORAI /g, " ITA "],
+      [/ (DE )?TANGUA /g, " TAN "], [/ (DE )?SAQUAREMA /g, " SAQ "], [/ (DE )?NITEROI /g, " NIT "],
+      [/ SECRETARIAS /g, " SECRETARIAS# "], [/ (SECRETARIA|SEC) (MUNICIPAL |MUN )?(DE |DA |DO |DOS |DAS )?/g, " SEC# "],
+      [/ PREFEITURA (MUNICIPAL )?(DE )?| PREF (MUNICIPAL )?(DE )?/g, " PREF# "], [/ FUNDO MUNICIPAL (DE )?/g, " FUNDO# MUN# "],
+      [/ MUNICIPIO (DE )?/g, " MUN# "], [/ AGRUPAMENTO /g, " AGRUP# "], [/ ASSI(STENCIA)? SOCIAL /g, " ASSIST# SOCIAL "],
+      [/ DESENVOLVIMENTO /g, " DESENV# "], [/ ADMINISTRACAO /g, " ADM# "], [/ INSTITUTO /g, " INST# "], [/ COMPANHIA /g, " CIA# "],
+      [/ CENTRO DE REFER(ENCIA)? /g, " CENTRO REF# "], [/ (DE|DA|DO|DOS|DAS|E) /g, " "],
+    ];
+    let a; do { a = r; T.forEach(([re, b]) => { r = r.replace(re, b); }); } while (a !== r);
+    const SIG = new Set(["SG", "MAR", "ITA", "TAN", "SAQ", "RJ", "NIT", "CRE", "SEOP", "CODEMAR", "SEGOVI", "ACOSAL", "CEOM", "SA", "I", "II", "III", "IV"]);
+    const AC = { SAUDE: "Saúde", EDUCACAO: "Educação", PUBLICA: "Pública", ESPORTE: "Esporte", SEGURANCA: "Segurança", CONSERVACAO: "Conservação", PROTECAO: "Proteção",
+      BASICA: "Básica", COMUNICACAO: "Comunicação", HABITACAO: "Habitação", LICITACAO: "Licitação", ECONOMIA: "Economia", SOLIDARIA: "Solidária", PREVIDENCIA: "Previdência",
+      SUSTENTAVEL: "Sustentável", CAMARA: "Câmara", SERVICOS: "Serviços", SERV: "Serv.", ESPEC: "Esp.", SOC: "Soc.", INTEGRIDADE: "Integridade", CEMITERIO: "Cemitério", FAMILIA: "Família", PROGR: "Progr.", SERVICO: "Serviço", ASSISTENCIA: "Assistência", ASSOCIACAO: "Assoc.", COMUNITARIA: "Comunitária", MUNICIPAL: "Mun." };
+    const out = r.trim().split(" ").filter(Boolean).map((w) => {
+      if (w.endsWith("#")) { const b = w.slice(0, -1); return b.charAt(0) + b.slice(1).toLowerCase() + (["SECRETARIAS", "FUNDO", "CENTRO"].includes(b) ? "" : "."); }
+      if (SIG.has(w) || /\d/.test(w)) return w;
+      if (AC[w]) return AC[w];
+      return w.charAt(0) + w.slice(1).toLowerCase();
+    }).join(" ");
+    return (cod ? cod + " · " : "") + out;
+  }
+
   async function lerUm(blob, t, aceita, saida, aoBytes) {
     const BE = global.BasesExcel;
     const ent = await BE.zipEntradas(blob), abas = await BE.caminhosAbas(blob, ent), sst = await BE.lerShared(blob, ent);
@@ -58,13 +87,13 @@
       const l = ligTxt(o[col.l]), r = String(o[col.r] == null ? "" : o[col.r]).replace(/\s+/g, " ").trim();
       if (!l || !r || /^(sem agrupamento|erro\b)/i.test(r) || (aceita && !aceita(l))) return;
       const x = saida[l] || (saida[l] = ["", "", ""]);
-      if (!x[k]) x[k] = t === "p" ? r : nomeProprio(r);
+      if (!x[k]) { x[k] = t === "p" ? r : nomeProprio(r); if (t === "p") x[3] = abrevFaturao(r); }
     }, aoBytes);
     if (!col) throw new Error("não encontrei a coluna da matrícula");
   }
 
   /* Lê os arquivos escolhidos por identificar(). op: { lerArquivo(it) -> Blob, aceita(ligação) -> bool, prog(texto, fração) }.
-     Devolve { ex: { "<ligação>": [executivo GC Privado, analista judicial, faturão] }, arqs: [nomes lidos], motivo: "" } */
+     Devolve { ex: { "<ligação>": [executivo GC Privado, analista judicial, faturão, faturão abreviado] }, arqs: [nomes lidos], motivo: "" } */
   async function ler(sel, op) {
     op = op || {};
     const ex = {}, arqs = [], erros = [];
@@ -81,10 +110,10 @@
   }
 
   /* texto do responsável: "Isabella Celio" · "Jurídico: Rebeca Caroline" · "Faturão 99 - SECRETARIA…"; "" quando não tem */
-  const txt = (x) => (x ? [x[0], x[1] && "Jurídico: " + x[1], x[2] && "Faturão " + x[2]].filter(Boolean).join(" · ") : "");
+  const txt = (x) => (x ? [x[0], x[1] && "Jurídico: " + x[1], x[2] && "Faturão " + (x[3] || x[2])].filter(Boolean).join(" · ") : "");
   // colunas do Excel, na ordem do cabeçalho COLUNAS
   const COLUNAS = ["Executivo de contas (GC Privado)", "Analista judicial", "Faturão (Pública)"];
   const celulas = (x) => (x ? [x[0] || "", x[1] || "", x[2] || ""] : ["", "", ""]);
 
-  global.Carteira = { tipo, eh, identificar, ler, txt, celulas, COLUNAS };
+  global.Carteira = { tipo, eh, identificar, ler, txt, celulas, COLUNAS, abrevFaturao };
 })(typeof window !== "undefined" ? window : globalThis);

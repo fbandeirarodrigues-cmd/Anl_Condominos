@@ -359,7 +359,7 @@
     const id = await identificar(arquivos);
     const it = [...id.bd.slice(0, 1), ...id.arr, ...id.fat, ...id.sdc.slice(0, 1), ...id.car].map((x) => x.it);
     const h = hoje || new Date();
-    return [dia(h), "cd4"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [dia(h), "cd5"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.Motor = { montar, janela, atuaisPossiveis, mesAnt, mesSeg, identificar, assinatura, candidato, ehAjustes, ehBdXlsx, ehSdcXlsx, MESES, AB };

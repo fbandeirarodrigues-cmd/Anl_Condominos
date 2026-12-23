@@ -103,6 +103,9 @@ Os **dados** não entram no repositório.
 - Arquivos de registro na pasta "Registros JSON" da HOST_BASES: avaliações (`ajustes_condominios.json`) e tratativas (`tratativas_clientes.json`, o mesmo do One Page do DRE_ARREC).
 - Os arquivos antigos (`ANL_CONDOMINOS\ajustes_condominios.json` e `tratativas_clientes.json` solto na raiz) continuam sendo lidos e são juntados, sem repetir registros, no arquivo novo na próxima gravação.
 
+## 0.11.1 — 23/12/2026
+- Faturão da Pública abreviado na linha do cliente ("Faturão 99 · Sec. Educação SG"), igual ao DRE_ARREC v3.24.1. O nome completo fica na dica, na ficha, na busca e no Excel.
+
 ## 0.11.0 — 23/12/2026
 - Carteira Executiva (mesma base e regra do One Page do DRE_ARREC v3.24): arquivos "GC Privado…", "Judicial…" e "Pública…" da pasta `HOST_BASES\Carteira Executiva` (vale o mais recente de cada tipo), cruzados pela matrícula. O responsável aparece abaixo do nome do condomínio (👤) nas listas e na ficha; sem executivo ou faturão, fica em branco.
 - A busca também procura pelo nome do executivo; os Excel ganham as colunas "Executivo de contas (GC Privado)", "Analista judicial" e "Faturão (Pública)".

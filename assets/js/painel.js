@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.11.0";
+const VERSAO_PAINEL = "0.11.1";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "Registros JSON/ajustes_condominios.json";
 
@@ -147,10 +147,11 @@ function fcel(f) {
   return `<td class="num${f[3] === 0 ? " ven" : ""}">${brl(f[0])}<small>${f[3] === 0 ? "⚠ vencida · aberto " + brl(f[2]) : RST[f[3]]}${f[1] ? " · " + f[1].slice(8, 10) + "/" + f[1].slice(5, 7) : ""}</small>${pg}</td>`;
 }
 /* Carteira Executiva: responsável do condomínio (x.ex = [executivo GC Privado, analista judicial, faturão]); sem responsável = em branco */
-const exT = (x) => (x.ex ? [x.ex[0], x.ex[1] && "Jurídico: " + x.ex[1], x.ex[2] && "Faturão " + x.ex[2]].filter(Boolean).join(" · ") : "");
-const exH = (x) => { const s = exT(x); return s ? ` · <span class="exe" title="Responsável na Carteira Executiva">👤 ${esc(s)}</span>` : ""; };
+// na tela o faturão vai abreviado (ex[3]: "99 · Sec. Educação SG"); o nome completo fica na dica, na busca e no Excel
+const exT = (x, longo) => (x.ex ? [x.ex[0], x.ex[1] && "Jurídico: " + x.ex[1], x.ex[2] && "Faturão " + (longo ? x.ex[2] : x.ex[3] || x.ex[2])].filter(Boolean).join(" · ") : "");
+const exH = (x) => { const s = exT(x); return s ? ` · <span class="exe" title="${esc("Responsável na Carteira Executiva: " + exT(x, 1))}">👤 ${esc(s)}</span>` : ""; };
 const exC = (x) => { const e = x.ex || []; return [e[0] || "", e[1] || "", e[2] || ""]; };
-const buscaTxt = (x) => (x.c + " " + x.l + " " + x.ba + " " + exT(x)).toLowerCase();
+const buscaTxt = (x) => (x.c + " " + x.l + " " + x.ba + " " + exT(x) + " " + exT(x, 1)).toLowerCase();
 const nomeCel = (x) => `<td class="cli"><button type="button" class="lk" data-ficha="${esc(x.l)}">${esc(x.c || "(sem nome)")}</button>${ppTag(x)}${x.tt ? '<span class="tag w" title="O nome no pagamento é diferente do cadastro">TROCA DE TITULAR?</span>' : ""}<small>${esc(cap(x.ba))}${x.mo ? " · " + esc(MOT_CURTO[x.mo] || "") : ""}${exH(x)}</small></td>`;
 function drawView(i) {
   const L = listaView(i), u = RS_UI[RS[i].v.id], n = Math.min(u.top, L.length);
@@ -460,7 +461,7 @@ function abreFicha(l) {
   const it = (t, v) => `<div><dt>${t}</dt><dd>${v === "" || v == null ? "—" : v}</dd></div>`;
   $("fichaB").innerHTML = `<dl>${it("Categoria", esc(x.cat) + (x.sub && x.sub !== x.cat ? " · " + esc(x.sub) : ""))}${it("Utilização", esc(x.ut))}${it("Economias", nf.format(x.eco))}
 ${it("Documento", esc(x.doc))}${it("Carteira · curva", esc(x.mc) + " · " + esc(x.cu))}${it("Medidor", esc(x.md))}
-${it("Cidade · bairro", esc(cap(x.ci)) + " · " + esc(cap(x.ba)))}${it("Responsável (Carteira Executiva)", esc(exT(x)))}${it("Endereço", esc(x.en))}${it("Situação da ligação", esc(x.sl))}
+${it("Cidade · bairro", esc(cap(x.ci)) + " · " + esc(cap(x.ba)))}${it("Responsável (Carteira Executiva)", esc(exT(x, 1)))}${it("Endereço", esc(x.en))}${it("Situação da ligação", esc(x.sl))}
 ${it("Média faturamento", x.fm ? neg(x.fm, brl(x.fm)) : "")}${it("Média arrecadação", x.am ? neg(x.am, brl(x.am)) : "")}${it("Pagou", P.meses.length ? chipsX(x) : "")}
 ${P.refs.map((r, k) => it("Fatura " + r, x.fr[k][0] === null ? "sem fatura" : brl(x.fr[k][0]) + " · " + RST[x.fr[k][3]] + (x.fr[k][3] === 0 ? ' · <b class="dvv">⚠ aberto ' + brl(x.fr[k][2]) + "</b>" : "") + ((x.fr[k][4] || []).length ? " · pago em " + x.fr[k][4].map((p) => ab(p[0]) + " " + brl(p[1])).join(", ") : ""))).join("")}
 ${it("Saldo de contas", P.temSdc ? brl(x.sd) + (x.nc ? " · " + x.nc + " contas" : "") : "")}${it("Débito vencido", dvTxt(x.dv))}${it("Tratativa", chipTrat(x))}</dl>
