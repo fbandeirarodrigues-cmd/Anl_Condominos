@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.11.1";
+const VERSAO_PAINEL = "0.11.2";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "Registros JSON/ajustes_condominios.json";
 
@@ -559,11 +559,6 @@ function checkBases() {
       texto: (extra ? extra + " · " : "") + L.length + " arquivo" + (L.length > 1 ? "s" : "") + " · " + (!mod ? "data desconhecida" : isoLocal(mod) === hj ? "salvo hoje " + hora(mod) : "salvo em " + dia(mod)),
       arq: L.slice().sort((a, b) => (b.mod || 0) - (a.mod || 0)).map((a) => a.nome + (a.mod ? " (salvo em " + dia(new Date(a.mod)) + ")" : "")), dica });
   };
-  // Base_Mat: mensal (espera uma base gravada no mês corrente)
-  const bd = (B.bd || [])[0];
-  if (bd) { const mod = bd.mod ? new Date(bd.mod) : null, ok = mod && isoLocal(mod).slice(0, 7) === hj.slice(0, 7);
-    itens.push({ nome: "Base de matrículas", freq: "mensal", estado: ok ? "ok" : "atencao", alerta: ok ? "" : "base de mês anterior", texto: mod ? "salva em " + dia(mod) + "/" + mod.getFullYear() : "", arq: [bd.nome],
-      dica: "Base_Mat.*.xlsx (a mais recente, em qualquer subpasta da HOST_BASES)\nAtualização mensal: universo de condomínios e classificação." }); }
   // Acomp. de Arrecadação: diária; arquivos do mesmo mês (R1, R4...) são somados
   const arr = B.arr || [], ult = arr.length ? arr.map((a) => a.mes).sort().pop() : "", noMes = arr.filter((a) => a.mes === ult);
   const ci = R && R.per.corteM ? R.per.corteM[R.per.todos.length - 1] : "";
@@ -575,6 +570,13 @@ function checkBases() {
     "\"Fatura de ciclo MM-AAAA….csv\" (em qualquer subpasta da HOST_BASES)\nAtualização diária: faturas e vencimentos (débito vencido).");
   diaria("Saldo de contas", B.sdc, R && R.per.sdcData ? "posição " + R.per.sdcData.slice(0, 5) : "",
     "\"Saldo de contas - Vencido DD.MM.xlsx\" (em qualquer subpasta da HOST_BASES)\nAtualização diária: saldo vencido de cada ligação." + (R && R.per.sdcMotivo ? "\nNão usado: " + R.per.sdcMotivo : ""));
+  // Base_Mat: mensal (espera uma base gravada no mês corrente)
+  const bd = (B.bd || [])[0];
+  if (bd) { const mod = bd.mod ? new Date(bd.mod) : null, ok = mod && isoLocal(mod).slice(0, 7) === hj.slice(0, 7);
+    itens.push({ nome: "Base de matrículas", freq: "mensal", estado: ok ? "ok" : "atencao", alerta: ok ? "" : "base de mês anterior", texto: mod ? "salva em " + dia(mod) + "/" + mod.getFullYear() : "", arq: [bd.nome],
+      dica: "Base_Mat.*.xlsx (a mais recente, em qualquer subpasta da HOST_BASES)\nAtualização mensal: universo de condomínios e classificação." }); }
+  // Carteira Executiva: mensal (mesma regra do DRE_ARREC, em carteira.js)
+  if (window.Carteira) { const it = Carteira.itemAviso(B.car, hoje); if (R && R.per.carMotivo) { it.estado = it.estado === "ok" ? "atencao" : it.estado; it.dica += "\nCom problema: " + R.per.carMotivo; } itens.push(it); }
   return itens;
 }
 const dicaBase = (x) => [x.nome + (x.texto ? " · " + x.texto : "") + (x.alerta ? " · " + x.alerta : ""),

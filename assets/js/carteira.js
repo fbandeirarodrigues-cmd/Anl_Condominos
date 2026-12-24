@@ -115,5 +115,32 @@
   const COLUNAS = ["Executivo de contas (GC Privado)", "Analista judicial", "Faturão (Pública)"];
   const celulas = (x) => (x ? [x[0] || "", x[1] || "", x[2] || ""] : ["", "", ""]);
 
-  global.Carteira = { tipo, eh, identificar, ler, txt, celulas, COLUNAS, abrevFaturao };
+  /* Item "Carteira Executiva" da barra de atualização (padrão DRE_ARREC). arqs: [{ nome, tipo: "g"|"j"|"p", mod: data em ms }].
+     Atualização mensal: o mês vem do nome do arquivo ("GC Privado - Dez.26.xlsx"); sem mês no nome, da data em que foi salvo.
+     Em dia = arquivos do mês corrente; 1 mês atrás = atenção; mais = desatualizada; faltando um dos 3 tipos = atenção. */
+  const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"], TIPOS = { g: "GC Privado", j: "Judicial", p: "Pública" };
+  const ym = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  function mesArq(a) {
+    const m = /(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*[\s._-]*(\d{2}(?:\d{2})?)(?!\d)/i.exec(nomeArq(a.nome).normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+    if (m) return (m[2].length === 2 ? "20" + m[2] : m[2]) + "-" + String(MES.indexOf(m[1].toLowerCase()) + 1).padStart(2, "0");
+    return a.mod ? ym(new Date(a.mod)) : "";
+  }
+  function itemAviso(arqs, hoje) {
+    const dica = "\"GC Privado….xlsx\" (executivo de contas), \"Judicial….xlsx\" (analista) e \"Pública….xlsx\" (faturão), na pasta HOST_BASES\\Carteira Executiva\nAtualização mensal: troque pelos arquivos do mês (ex.: \"GC Privado - Jan.27.xlsx\"). Vale o mais recente de cada tipo.";
+    const rec = {}; (arqs || []).forEach((a) => { if (a.tipo && (!rec[a.tipo] || (a.mod || 0) > (rec[a.tipo].mod || 0))) rec[a.tipo] = a; });
+    const tem = Object.keys(TIPOS).filter((k) => rec[k]), faltam = Object.keys(TIPOS).filter((k) => !rec[k]).map((k) => TIPOS[k]);
+    if (!tem.length) return { nome: "Carteira Executiva", freq: "mensal", estado: "falta", alerta: "não encontrada", texto: "", arq: [], dica };
+    const mh = ym(hoje || new Date()), mais = tem.map((k) => mesArq(rec[k])).sort()[0] || "";
+    const atras = mais ? (+mh.slice(0, 4) - +mais.slice(0, 4)) * 12 + (+mh.slice(5, 7) - +mais.slice(5, 7)) : 99;
+    const ab = (m) => (m ? MES[+m.slice(5, 7) - 1] + "/" + m.slice(2, 4) : "mês desconhecido");
+    const dia = (ms) => new Date(ms).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    return { nome: "Carteira Executiva", freq: "mensal", estado: faltam.length ? "atencao" : atras <= 0 ? "ok" : atras === 1 ? "atencao" : "velha",
+      alerta: [faltam.length ? "falta " + faltam.join(" e ") : "", atras >= 1 ? "falta " + ab(mh) : ""].filter(Boolean).join(" · "),
+      texto: tem.map((k) => TIPOS[k] + " " + ab(mesArq(rec[k]))).join(" · "),
+      arq: tem.map((k) => rec[k].nome + (rec[k].mod ? " (salvo em " + dia(rec[k].mod) + ")" : "")), dica };
+  }
+  // arquivos escolhidos por identificar(), no formato de itemAviso
+  const resumoArqs = (sel) => (sel || []).map((s) => ({ nome: nomeArq(s.it.nome), tipo: s.tipo, mod: s.it.modificado ? +new Date(s.it.modificado) : 0 }));
+
+  global.Carteira = { tipo, eh, identificar, ler, txt, celulas, COLUNAS, abrevFaturao, itemAviso, resumoArqs };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -295,6 +295,7 @@
         arr: id.arr.map((x) => ({ nome: nomeArq(x.it), mes: x.mes, mod: x.it.modificado ? +new Date(x.it.modificado) : 0 })),
         fat: id.fat.map((x) => ({ nome: nomeArq(x.it), ciclo: x.ciclo, mod: x.it.modificado ? +new Date(x.it.modificado) : 0 })),
         sdc: S ? [{ nome: nomeArq(S.it), mod: S.it.modificado ? +new Date(S.it.modificado) : 0 }] : [],
+        car: global.Carteira ? global.Carteira.resumoArqs(id.car) : [],
       },
       arqs: [
         { tipo: "bd", rot: "Base de matrículas", nome: nomeArq(BD.it), mod: md(BD.it) },
@@ -359,7 +360,7 @@
     const id = await identificar(arquivos);
     const it = [...id.bd.slice(0, 1), ...id.arr, ...id.fat, ...id.sdc.slice(0, 1), ...id.car].map((x) => x.it);
     const h = hoje || new Date();
-    return [dia(h), "cd5"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
+    return [dia(h), "cd6"].concat(it.map((i) => [i.nome, i.tamanho, i.modificado && +new Date(i.modificado)].join(":"))).join("|");
   }
 
   global.Motor = { montar, janela, atuaisPossiveis, mesAnt, mesSeg, identificar, assinatura, candidato, ehAjustes, ehBdXlsx, ehSdcXlsx, MESES, AB };
