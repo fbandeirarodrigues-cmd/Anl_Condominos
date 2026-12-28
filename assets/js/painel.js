@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.11.2";
+const VERSAO_PAINEL = "0.11.3";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "Registros JSON/ajustes_condominios.json";
 
@@ -587,8 +587,7 @@ function avisoAtual() {
   const acoes = itens.filter((x) => x.estado === "velha" || x.estado === "atencao").map((x) => x.nome), faltam = itens.filter((x) => x.estado === "falta").map((x) => x.nome);
   const titulo = pior === "ok" ? "Bases em dia ✓" : [acoes.length ? "Atualizar: " + acoes.join(", ") : "", faltam.length ? "Não encontrada: " + faltam.join(", ") : ""].filter(Boolean).join(" · ");
   el.className = "frescor " + pior + (FRESCOR_ABERTO ? " aberto" : "");
-  el.innerHTML = `<button type="button" class="fr-resumo" aria-expanded="${FRESCOR_ABERTO}" title="Clique para ${FRESCOR_ABERTO ? "fechar" : "ver"} o detalhe das bases"><b class="fr-tit">${esc(titulo)}</b>
-<span class="fr-pontos">${itens.map((x) => `<span class="fr-p ${x.estado}" title="${esc(dicaBase(x))}"><i></i>${esc(x.nome)}</span>`).join("")}</span><span class="fr-seta">${FRESCOR_ABERTO ? "▴ fechar" : "▾ detalhes"}</span></button>`
+  el.innerHTML = `<button type="button" class="fr-resumo" aria-expanded="${FRESCOR_ABERTO}" title="${esc(titulo)} · clique para ${FRESCOR_ABERTO ? "fechar" : "ver"} o detalhe das bases"><span class="fr-pontos">${itens.map((x) => `<span class="fr-p ${x.estado}" title="${esc(dicaBase(x))}"><i></i>${esc(x.nome)}</span>`).join("")}</span><span class="fr-seta">${FRESCOR_ABERTO ? "▴ fechar" : "▾ detalhes"}</span></button>`
     + (FRESCOR_ABERTO ? `<div class="fr-det">${itens.map((x) => `<span class="fr-item ${x.estado}" title="${esc(dicaBase(x))}"><i></i><b>${esc(x.nome)}</b><em>${esc(x.freq)}</em>${x.texto ? `<span>${esc(x.texto)}</span>` : ""}${x.alerta ? `<strong>${esc(x.alerta)}</strong>` : ""}</span>`).join("")}</div>` : "");
   el.querySelector(".fr-resumo").onclick = () => { FRESCOR_ABERTO = !FRESCOR_ABERTO; avisoAtual(); };
   el.hidden = false;

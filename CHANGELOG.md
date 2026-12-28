@@ -103,6 +103,9 @@ Os **dados** não entram no repositório.
 - Arquivos de registro na pasta "Registros JSON" da HOST_BASES: avaliações (`ajustes_condominios.json`) e tratativas (`tratativas_clientes.json`, o mesmo do One Page do DRE_ARREC).
 - Os arquivos antigos (`ANL_CONDOMINOS\ajustes_condominios.json` e `tratativas_clientes.json` solto na raiz) continuam sendo lidos e são juntados, sem repetir registros, no arquivo novo na próxima gravação.
 
+## 0.11.3 — 28/12/2026
+- Barra de atualização sem o texto "Atualizar: …": ficam só as bolinhas por base e o "▾ detalhes" (o resumo vai para a dica do mouse).
+
 ## 0.11.2 — 24/12/2026
 - Barra de atualização: novo item mensal "Carteira Executiva" (mesma regra do DRE_ARREC) e mesma ordem dos outros painéis (diárias primeiro, depois Base de matrículas e Carteira Executiva).
 
