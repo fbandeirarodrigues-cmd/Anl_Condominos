@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.11.4";
+const VERSAO_PAINEL = "0.12.0";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "Registros JSON/ajustes_condominios.json";
 
@@ -189,20 +189,25 @@ const mesLocal = (iso) => { const d = new Date(iso); return d.getFullYear() + "-
 const mesTrat = () => (P && P.meses.length ? P.meses[P.meses.length - 1] : isoLocal(new Date()).slice(0, 7));
 const histTrat = (l) => (TR[l] && TR[l].hist) || [];
 const histMes = (l) => histTrat(l).filter((r) => mesLocal(r.em) === mesTrat());
-const planoMes = (l) => { const h = histMes(l); for (let i = h.length - 1; i >= 0; i--) if (h[i].plano) return h[i].plano; return ""; };
+const regPlanoMes = (l) => { const h = histMes(l); for (let i = h.length - 1; i >= 0; i--) if (h[i].plano) return h[i]; return null; };
+const planoMes = (l) => { const r = regPlanoMes(l); return r ? r.plano : ""; };
+// "Previsão" guarda a data prevista de pagamento coletada (prev = "AAAA-MM-DD"), igual ao One Page do DRE_ARREC
+const dPrev = (iso, ano) => (iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + (ano ? "/" + iso.slice(0, 4) : "") : "");
+const prevMes = (l) => { const r = regPlanoMes(l); return r && r.plano === "Previsão" && r.prev ? r.prev : ""; };
 function statusTrat(x) { return !histMes(x.l).length ? "pend" : x.dv > 0 ? "and" : "rec"; }
 const ST_NOME = { pend: "Pendente", and: "Em andamento", rec: "Recuperado" };
 const dataHora = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 function chipTrat(x) {
-  const s = statusTrat(x), h = histTrat(x.l), hm = histMes(x.l), pl = s !== "pend" ? planoMes(x.l) : "";
+  const s = statusTrat(x), h = histTrat(x.l), hm = histMes(x.l), pl = s !== "pend" ? planoMes(x.l) : "", pv = s === "and" ? prevMes(x.l) : "";
   const dica = (!h.length ? "Nenhuma tratativa registrada" : hm.length + " tratativa" + (hm.length === 1 ? "" : "s") + " em " + ab(mesTrat()) + " · " + h.length + " no histórico") + " · clique para ver ou registrar";
-  return `<button type="button" class="trat ${s}" data-trat="${esc(x.l)}" title="${esc(dica)}">${pl ? `<b>${esc(pl)}</b><i></i>` : ""}${ST_NOME[s]}</button>`;
+  // Previsão com data: "Previsão | 30/12" no lugar de "Em andamento"
+  return `<button type="button" class="trat ${s}" data-trat="${esc(x.l)}" title="${esc(dica + (pv ? " · pagamento previsto em " + dPrev(pv, true) : ""))}">${pl ? `<b>${esc(pl)}</b><i></i>` : ""}${pv ? dPrev(pv) : ST_NOME[s]}</button>`;
 }
 const celTrat = (x) => `<td class="tc">${chipTrat(x)}</td>`;
 function celulasTrat(x) {
   const h = histTrat(x.l); if (!h.length) return ["Pendente", "", "", ""];
   const nv = h.slice().reverse(), s = statusTrat(x);
-  return [ST_NOME[s], s !== "pend" ? planoMes(x.l) : "", dataHora(nv[0].em), nv.map((r) => dataHora(r.em) + " – " + (r.plano ? "[" + r.plano + "] " : "") + r.txt + (r.por ? " (" + r.por + ")" : "")).join("\n")];
+  return [ST_NOME[s], s !== "pend" ? planoMes(x.l) + (prevMes(x.l) ? " " + dPrev(prevMes(x.l), true) : "") : "", dataHora(nv[0].em), nv.map((r) => dataHora(r.em) + " – " + (r.plano ? "[" + r.plano + (r.prev ? " " + dPrev(r.prev, true) : "") + "] " : "") + r.txt + (r.por ? " (" + r.por + ")" : "")).join("\n")];
 }
 async function lerTratativas(r) {
   TR_LOCAL = r.gravavel === false; TR = {}; TR_CAM = TR_PADRAO; TR_OLD = null;
@@ -228,19 +233,23 @@ function abreTrat(l, msg) {
   $("tratH").textContent = x.c || "(sem nome)";
   $("tratN").innerHTML = `Ligação <b>${esc(x.l)}</b> · ${esc(cap(x.ci))} · ${nf.format(x.eco)} economias · débito vencido ${dvTxt(x.dv)}${ven.length ? " · venc. " + ven.join(" e ") : ""} &nbsp;${chipTrat(x).replace("<button", '<span').replace("</button>", "</span>")}`;
   $("tratB").innerHTML = `<div class="planos" role="radiogroup" aria-label="Plano de ação"><span>Plano de ação</span>${PLANOS.map((p) => `<button type="button" class="plano" data-plano="${p}" role="radio" aria-checked="false">${p}</button>`).join("")}</div>
+<div class="tprev" id="tPrevBox" hidden><label for="tPrev">Data prevista de pagamento</label><input type="date" id="tPrev" min="${isoLocal(new Date())}"></div>
 <label for="tTxt">Nova tratativa</label><textarea id="tTxt" rows="3" placeholder="Ex.: falei com o síndico, prometeu pagar a fatura de novembro até 20/12."></textarea>
 <div class="g2"><div><label for="tQuem">Seu nome</label><input id="tQuem" value="${esc(QUEM)}"></div><div style="display:flex;align-items:flex-end;gap:10px"><button type="button" class="btn" id="tSalva">Salvar tratativa</button><span class="msg${msg && msg.erro ? " erro" : ""}" id="tMsg" role="status">${msg ? esc(msg.txt) : ""}</span></div></div>
 <h3>Histórico (todos os meses)</h3><p class="nota">O status de ${esc(ab(mesTrat()))}/${esc(mesTrat().slice(2, 4))} (mês atual da janela) considera só as tratativas registradas nesse mês, marcadas em laranja.</p>
-${h.length ? `<ol class="th">${h.map((r) => `<li class="${mesLocal(r.em) === mesTrat() ? "mes" : ""}"><time>${dataHora(r.em)}</time>${r.plano ? `<span class="pl">${esc(r.plano)}</span>` : ""}${r.por ? `<em>${esc(r.por)}</em>` : ""}${r.deb != null ? `<em>débito na hora: ${brl(r.deb)}</em>` : ""}<p>${esc(r.txt)}</p></li>`).join("")}</ol>` : '<p class="nota">Nenhuma tratativa registrada ainda.</p>'}
+${h.length ? `<ol class="th">${h.map((r) => `<li class="${mesLocal(r.em) === mesTrat() ? "mes" : ""}"><time>${dataHora(r.em)}</time>${r.plano ? `<span class="pl">${esc(r.plano)}${r.prev ? " · pagamento em " + dPrev(r.prev, true) : ""}</span>` : ""}${r.por ? `<em>${esc(r.por)}</em>` : ""}${r.deb != null ? `<em>débito na hora: ${brl(r.deb)}</em>` : ""}<p>${esc(r.txt)}</p></li>`).join("")}</ol>` : '<p class="nota">Nenhuma tratativa registrada ainda.</p>'}
 <p class="nota">As tratativas ficam em <code>${esc(TR_LOCAL ? "este navegador (modo alternativo)" : destino(TR_CAM))}</code>${TR_LOCAL ? "" : ", o mesmo arquivo do One Page do DRE_ARREC: o que for registrado lá aparece aqui e vice-versa"}.</p>`;
   const d = $("dlgTrat"); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute("open", "");
   if (!msg) relerTrat().then((m) => { if (m && TRAT_X === x && d.open) { redesenha(); abreTrat(l, { txt: "Atualizado com as tratativas mais recentes do arquivo." }); } });
 }
 async function salvarTrat() {
   const x = TRAT_X, txt = $("tTxt").value.trim(), sel = document.querySelector("#tratB .plano[aria-checked=true]"), plano = sel ? sel.dataset.plano : "";
-  if (!plano || !txt) { $("tMsg").textContent = !plano ? "Escolha o plano de ação antes de salvar." : "Escreva a tratativa antes de salvar."; $("tMsg").classList.add("erro"); return; }
+  const prev = plano === "Previsão" ? $("tPrev").value : "";
+  const falta = !plano ? "Escolha o plano de ação antes de salvar." : plano === "Previsão" && !/^\d{4}-\d\d-\d\d$/.test(prev) ? "Preencha a data prevista de pagamento." : !txt ? "Escreva a tratativa antes de salvar." : "";
+  if (falta) { $("tMsg").textContent = falta; $("tMsg").classList.add("erro"); return; }
   QUEM = $("tQuem").value.trim(); lsSet("quem", QUEM);
   const reg = { em: new Date().toISOString(), plano, txt, deb: Math.round((x.dv || 0) * 100) / 100, por: QUEM };
+  if (prev) reg.prev = prev;
   const aplica = (d) => { if (TR_OLD) juntaTrat(d, TR_OLD); const k = String(x.l); d[k] = d[k] || { nome: x.c, diretoria: "LESTE", hist: [] }; (d[k].hist || (d[k].hist = [])).push(reg); return d; };
   $("tSalva").disabled = true; $("tMsg").textContent = "Gravando..."; $("tMsg").classList.remove("erro");
   try {
@@ -687,7 +696,8 @@ document.addEventListener("click", async (e) => {
   const tb = t.closest("[data-trat]"); if (tb) { abreTrat(tb.dataset.trat); return; }
   if (t.closest("#tBar")) { abreRadarTrat("pend"); return; }
   const trg = t.closest("[data-trg]"); if (trg) { abreRadarTrat(trg.dataset.trg); return; }
-  const pl = t.closest("#tratB .plano"); if (pl) { document.querySelectorAll("#tratB .plano").forEach((b) => b.setAttribute("aria-checked", b === pl)); return; }
+  const pl = t.closest("#tratB .plano"); if (pl) { document.querySelectorAll("#tratB .plano").forEach((b) => b.setAttribute("aria-checked", b === pl));
+    const pb = $("tPrevBox"); if (pb) { pb.hidden = pl.dataset.plano !== "Previsão"; if (!pb.hidden && !$("tPrev").value) $("tPrev").focus(); } return; }
   if (t.id === "tSalva") { await salvarTrat(); return; }
   const jm = t.closest("[data-jm]"); if (jm) { JSEL = +jm.dataset.jm; drawJanela(); return; }
   if (t.id === "jUlt") { JSEL = R.per.todos.length - 1; if (!Motor.atuaisPossiveis(R.per).includes(JSEL)) JSEL = FIM; drawJanela(); return; }

@@ -298,3 +298,6 @@ td.tc{white-space:nowrap}
 /* identidade Leste: fundo Azul Mar clareado e faixa Azul Mar embaixo do cabeçalho (igual ao painel de arrecadação); impressão em fundo branco */
 .topo{box-shadow:inset 0 -4px 0 #0027BD}
 @media print{html,body{background:#fff}.topo{box-shadow:none}}
+/* tratativa com plano "Previsão": data prevista de pagamento */
+.tprev{display:flex;align-items:center;gap:10px;margin:-4px 0 10px}.tprev[hidden]{display:none}.tprev label{margin:0}
+.tprev input{font:13px var(--body);padding:5px 8px;border:1px solid #FE952B;border-radius:8px}

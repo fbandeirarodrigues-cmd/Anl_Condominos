@@ -103,6 +103,9 @@ Os **dados** não entram no repositório.
 - Arquivos de registro na pasta "Registros JSON" da HOST_BASES: avaliações (`ajustes_condominios.json`) e tratativas (`tratativas_clientes.json`, o mesmo do One Page do DRE_ARREC).
 - Os arquivos antigos (`ANL_CONDOMINOS\ajustes_condominios.json` e `tratativas_clientes.json` solto na raiz) continuam sendo lidos e são juntados, sem repetir registros, no arquivo novo na próxima gravação.
 
+## 0.12.0 — 29/12/2026
+- Tratativas: no plano "Previsão" abre o campo "Data prevista de pagamento" (obrigatório). A data é gravada no registro (`prev`, mesmo formato do One Page do DRE_ARREC) e o chip mostra "Previsão | 30/12" no lugar de "Em andamento"; histórico e Excel levam a data.
+
 ## 0.11.4 — 29/12/2026
 - Identidade de cor da Superintendência Leste, igual ao DRE_ARREC v3.31: fundo azul claro (Azul Mar clareado, `#E8ECFA`) e faixa Azul Mar embaixo do cabeçalho. Impressão continua em fundo branco.
 
