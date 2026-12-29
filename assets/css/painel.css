@@ -3,7 +3,7 @@
    Vermelho Pitanga #FF5C60 (negativo; texto pequeno #D93A3F), neutros Cinza 1–4. Layout herdado do Anl_Pagantes. */
 :root{
   --azul:#0027BD;--sombra:#111799;--turq:#17E3CB;--turq2:#9DEEE7;--laranja:#FE952B;--laranja-tx:#C2560C;--pitanga:#FF5C60;--pitanga-tx:#D93A3F;
-  --c1:#E2E5F0;--c2:#8C91A4;--c3:#44495C;--c4:#191B23;--zebra:#F4F5FA;--bgsite:#f3f6f9;--verde:#16a34a;
+  --c1:#E2E5F0;--c2:#8C91A4;--c3:#44495C;--c4:#191B23;--zebra:#F4F5FA;--bgsite:#E8ECFA;--verde:#16a34a;
   --ink:var(--c4);--muted:var(--c3);--line:var(--c1);--tint:var(--c1);--b300:#C9D6E3;
   --body:'IBM Plex Sans','Segoe UI',Arial,sans-serif;--cond:'IBM Plex Sans Condensed','IBM Plex Sans','Segoe UI',Arial,sans-serif;
 }
@@ -294,3 +294,7 @@ td.tc{white-space:nowrap}
   .abas-rodape small{display:block;margin-top:3px;font-size:11.5px;color:var(--turq2)}
 }
 @media print{.abas{display:none!important}body{padding-left:0!important}}
+
+/* identidade Leste: fundo Azul Mar clareado e faixa Azul Mar embaixo do cabeçalho (igual ao painel de arrecadação); impressão em fundo branco */
+.topo{box-shadow:inset 0 -4px 0 #0027BD}
+@media print{html,body{background:#fff}.topo{box-shadow:none}}
