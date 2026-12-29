@@ -125,3 +125,6 @@ Os **dados** não entram no repositório.
 
 ## 0.10.0 — 23/12/2026
 - Padrão do Guia de Marca Aegea (skill `marca-aegea`): logo Águas do Rio em vetor no topo do menu lateral e cabeçalho com a textura "Lençóis" (embutida no CSS); botões e status do cabeçalho com fundo azul translúcido para manter a leitura.
+
+## 0.12.1 — 29/12/2026
+- Faturões estaduais (Bloco 1 da Pública) com a sigla do órgão em vez do nome longo: 52 · SEEDUC UE, 57 · PMERJ, 66 · SEAP, 69 · TJRJ, 92 · CBMERJ etc. Os faturões municipais continuam como estavam.
