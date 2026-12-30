@@ -128,3 +128,6 @@ Os **dados** não entram no repositório.
 
 ## 0.12.1 — 29/12/2026
 - Faturões estaduais (Bloco 1 da Pública) com a sigla do órgão em vez do nome longo: 52 · SEEDUC UE, 57 · PMERJ, 66 · SEAP, 69 · TJRJ, 92 · CBMERJ etc. Os faturões municipais continuam como estavam.
+
+## 0.12.2 — 30/12/2026
+- Ícone da aba do navegador com o símbolo da Águas do Rio (`assets/img/favicon.svg`) no lugar do globo, igual ao DRE_ARREC 3.34.3.
