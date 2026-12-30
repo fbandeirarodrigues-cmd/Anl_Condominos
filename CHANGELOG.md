@@ -131,3 +131,6 @@ Os **dados** não entram no repositório.
 
 ## 0.12.2 — 30/12/2026
 - Ícone da aba do navegador com o símbolo da Águas do Rio (`assets/img/favicon.svg`) no lugar do globo, igual ao DRE_ARREC 3.34.3.
+
+## 0.13.0 — 30/12/2026
+- Radar de fuga: o botão "Mostrar mais 20" do pé da lista saiu; no lugar, o botão "Ver top 50" ao lado do filtro de cidade abre um popup com os 50 maiores débitos da visão escolhida (respeita a busca e a cidade), com as mesmas colunas da lista e Excel desses 50. A lista da tela fica fixa nos 10 maiores; o "Exportar em Excel" continua trazendo a lista completa.

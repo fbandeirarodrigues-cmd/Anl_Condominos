@@ -2,7 +2,7 @@
    Nada de dados no código. Visões, recuperação e cadastro são recalculados na tela a cada filtro ou avaliação. */
 (function () {
 "use strict";
-const VERSAO_PAINEL = "0.12.2";
+const VERSAO_PAINEL = "0.13.0";
 const ESCOPO = "anl_condominos";
 const AJ_PADRAO = "Registros JSON/ajustes_condominios.json";
 
@@ -116,9 +116,9 @@ function drawRadarTudo(U) {
     return `<div class="card full accs fixa" id="rv${i}"><div class="sum"><div class="sh"><h2 class="vh">${i + 1}. ${esc(v.nome)}${v.tag ? `<span class="tag pr">${v.tag}</span>` : ""}${chips(v.pat)}</h2>
 <div class="ss">${nf.format(s.L.length)} condomínios · <b class="dvv">${mi(soma(s.L, (x) => x.dv))}</b> de débito vencido · ${nf.format(soma(s.L, (x) => x.eco))} economias · ${nf.format(s.L.filter((x) => x.dv >= 5000).length)} acima de R$ 5 mil${atrasadas(s)}${s.exN ? ` · <span title="Têm esse padrão de pagamento, mas não entram na lista">${nf.format(s.exN)} ${esc(v.ex)}</span>` : ""}</div>
 <div class="rz">${porCidade(s.L) || "—"}</div></div><div class="acts"><button type="button" class="xbtn" data-rx="${i}">Exportar em Excel</button></div></div>
-<div class="tools"><input type="search" data-rq="${i}" value="${esc(old.q)}" placeholder="Buscar condomínio, ligação, bairro ou executivo" aria-label="Buscar condomínio, ligação, bairro ou executivo"><select data-rcid="${i}" aria-label="Cidade"><option value="">Todas as cidades</option>${cids.map((c) => `<option${c === old.cid ? " selected" : ""} value="${esc(c)}">${esc(cap(c))}</option>`).join("")}</select></div>
+<div class="tools"><input type="search" data-rq="${i}" value="${esc(old.q)}" placeholder="Buscar condomínio, ligação, bairro ou executivo" aria-label="Buscar condomínio, ligação, bairro ou executivo"><select data-rcid="${i}" aria-label="Cidade"><option value="">Todas as cidades</option>${cids.map((c) => `<option${c === old.cid ? " selected" : ""} value="${esc(c)}">${esc(cap(c))}</option>`).join("")}</select><button type="button" class="xbtn ghost" data-rtop="${i}" title="Abre um popup com os ${TOP_POP} maiores débitos desta visão (com a busca e a cidade escolhidas)">Ver top ${TOP_POP}</button></div>
 <div class="tw"><table><thead><tr><th>#</th><th>Condomínio</th><th>Ligação</th><th>Cidade</th><th class="num">Econ.</th><th>Pagou</th>${P.refs.map((r) => `<th class="num">Fatura ${esc(r)}</th>`).join("")}<th class="num">Saldo de contas</th><th class="num">Débito vencido</th><th>Tratativa</th></tr></thead><tbody id="rvb${i}"></tbody></table></div>
-<div class="more"><span id="rvc${i}"></span><button type="button" class="xbtn ghost sm" data-rmais="${i}">Mostrar mais 20</button></div><div class="msg" id="rvm${i}" role="status"></div></div>`;
+<div class="more"><span id="rvc${i}"></span></div><div class="msg" id="rvm${i}" role="status"></div></div>`;
   }).join("");
   drawView(si);
 }
@@ -153,12 +153,29 @@ const exH = (x) => { const s = exT(x); return s ? ` · <span class="exe" title="
 const exC = (x) => { const e = x.ex || []; return [e[0] || "", e[1] || "", e[2] || ""]; };
 const buscaTxt = (x) => (x.c + " " + x.l + " " + x.ba + " " + exT(x) + " " + exT(x, 1)).toLowerCase();
 const nomeCel = (x) => `<td class="cli"><button type="button" class="lk" data-ficha="${esc(x.l)}">${esc(x.c || "(sem nome)")}</button>${ppTag(x)}${x.tt ? '<span class="tag w" title="O nome no pagamento é diferente do cadastro">TROCA DE TITULAR?</span>' : ""}<small>${esc(cap(x.ba))}${x.mo ? " · " + esc(MOT_CURTO[x.mo] || "") : ""}${exH(x)}</small></td>`;
+/* colunas da lista do radar (a mesma estrutura na tela e no popup dos 50 maiores) */
+function colsRadar() {
+  return [["#", (x, j) => `<td class="num" style="color:var(--muted)">${j + 1}</td>`], ["Condomínio", nomeCel], ["Ligação", (x) => `<td class="lg">${esc(x.l)}</td>`], ["Cidade", (x) => `<td>${esc(cap(x.ci))}</td>`],
+    ["Econ.", (x) => `<td class="num">${nf.format(x.eco)}</td>`, 1], ["Pagou", (x) => `<td class="pg">${chipsX(x)}</td>`]]
+    .concat(P.refs.map((r, k) => ["Fatura " + esc(r), (x) => fcel(x.fr[k]), 1]))
+    .concat([["Saldo de contas", (x) => `<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td>`, 1],
+      ["Débito vencido", (x) => `<td class="num">${dvTxt(x.dv)}</td>`, 1], ["Tratativa", celTrat]]);
+}
+const TOP_POP = 50;
+function abreTop(i) {
+  const s = RS[i], u = RS_UI[s.v.id], L = listaView(i), T = L.slice(0, TOP_POP);
+  abreLista({ L: T, top: TOP_POP, cols: colsRadar(), titulo: `${i + 1}. ${s.v.nome} · ${T.length < L.length ? "os " + TOP_POP + " maiores débitos" : "lista completa"}`,
+    nota: `${nf.format(T.length)} de ${nf.format(L.length)} condomínios${u.cid ? " em " + cap(u.cid) : ""}${u.q ? ' com "' + u.q + '"' : ""} · ${brl(soma(T, (x) => x.dv))} de débito vencido, do maior para o menor.`,
+    xlTxt: "Baixar estes " + nf.format(T.length) + " (Excel)",
+    arq: "condominios_radar_top" + TOP_POP + "_" + slug(s.v.nome) + (u.cid ? "_" + slug(u.cid) : "") + ".xlsx", aba: "Top " + TOP_POP,
+    extra: { h: ["Ranking (débito)", "Visão"], f: (x, j) => [j + 1, s.v.nome] } });
+}
 function drawView(i) {
   const L = listaView(i), u = RS_UI[RS[i].v.id], n = Math.min(u.top, L.length);
-  $("rvb" + i).innerHTML = L.slice(0, n).map((x, j) => `<tr><td class="num" style="color:var(--muted)">${j + 1}</td>${nomeCel(x)}<td class="lg">${esc(x.l)}</td><td>${esc(cap(x.ci))}</td><td class="num">${nf.format(x.eco)}</td><td class="pg">${chipsX(x)}</td>${x.fr.map(fcel).join("")}<td class="num">${P.temSdc ? brl(x.sd) + (x.nc ? `<small>${x.nc} conta${x.nc > 1 ? "s" : ""}</small>` : "") : "—"}</td><td class="num">${dvTxt(x.dv)}</td>${celTrat(x)}</tr>`).join("")
+  $("rvb" + i).innerHTML = L.slice(0, n).map((x, j) => "<tr>" + colsRadar().map((c) => c[1](x, j)).join("") + "</tr>").join("")
     || `<tr><td colspan="${9 + P.refs.length}" style="padding:24px;text-align:center;color:var(--muted)">Nenhum condomínio encontrado.</td></tr>`;
-  $("rvc" + i).textContent = L.length ? `${n} de ${nf.format(L.length)} condomínios, do maior débito vencido para o menor. A exportação traz a lista completa.` : "";
-  document.querySelector(`[data-rmais="${i}"]`).hidden = n >= L.length;
+  $("rvc" + i).textContent = L.length ? `${n} de ${nf.format(L.length)} condomínios, do maior débito vencido para o menor. "Ver top ${TOP_POP}" abre os ${TOP_POP} maiores; o Excel traz a lista completa.` : "";
+  document.querySelector(`[data-rtop="${i}"]`).disabled = !L.length;
 }
 
 const destino = (cam) => (PASTA_R ? PASTA_R.pasta + "\\" : "") + String(cam).replace(/\//g, "\\");
@@ -403,7 +420,7 @@ function abreLista(o) { DLG = Object.assign({ top: 15 }, o); drawLista(); const 
 function drawLista() {
   const d = DLG; $("dlgLista").dataset.g = d.g == null ? "" : d.g; if (d.g == null) delete $("dlgLista").dataset.g;
   $("dlgListaH").textContent = d.titulo; $("dlgListaN").textContent = d.nota;
-  $("dlgListaT").innerHTML = (d.chips || "") + `<span class="sp"></span><button type="button" class="xbtn" id="dlgListaXl">Baixar lista completa (Excel)</button>`;
+  $("dlgListaT").innerHTML = (d.chips || "") + `<span class="sp"></span><button type="button" class="xbtn" id="dlgListaXl">${esc(d.xlTxt || "Baixar lista completa (Excel)")}</button>`;
   $("dlgListaHd").innerHTML = "<tr>" + d.cols.map((c) => `<th${c[2] ? ' class="num"' : ""}>${c[0]}</th>`).join("") + "</tr>";
   $("dlgListaB").innerHTML = d.L.slice(0, d.top).map((x, j) => "<tr>" + d.cols.map((c) => c[1](x, j)).join("") + "</tr>").join("") || `<tr><td colspan="${d.cols.length}" style="padding:24px;text-align:center;color:var(--muted)">Nenhum condomínio.</td></tr>`;
   $("dlgListaM").innerHTML = d.L.length > d.top ? `Mostrando ${d.top} de ${nf.format(d.L.length)}. <button type="button" class="xbtn ghost sm" id="dlgListaMais">Mostrar mais 30</button>` : "";
@@ -711,7 +728,7 @@ document.addEventListener("click", async (e) => {
   if (rx) { const i = +rx.dataset.rx, s = RS[i], u = RS_UI[s.v.id]; exporta("condominios_radar_" + slug(s.v.nome) + (u.cid ? "_" + slug(u.cid) : "") + ".xlsx", "Visão " + s.v.id, listaView(i), $("rvm" + i), { h: ["Ranking (débito)"], f: (x, j) => [j + 1] }); return; }
   const cx = t.closest("[data-cx]");
   if (cx) { const i = +cx.dataset.cx; exporta("condominios_cadastro_" + CS[i].c.id + ".xlsx", CS[i].c.nome.slice(0, 31), listaCad(i), $("cvm" + i), { h: ["Ranking"], f: (x, j) => [j + 1] }); return; }
-  const rm = t.closest("[data-rmais]"); if (rm) { const i = +rm.dataset.rmais; RS_UI[RS[i].v.id].top += 20; drawView(i); return; }
+  const rt = t.closest("[data-rtop]"); if (rt) { abreTop(+rt.dataset.rtop); return; }
   const cm = t.closest("[data-cmais]"); if (cm) { const i = +cm.dataset.cmais; CAD_UI[CS[i].c.id].top += 20; drawCadView(i); return; }
   const rg = t.closest("[data-recg]"); if (rg && !rg.disabled) { abreRec(+rg.dataset.recg); return; }
   if (t.id === "dlgListaXl") { exporta(DLG.arq, DLG.aba, DLG.L, $("dlgListaM"), DLG.extra || { h: ["Ranking", "Situação em " + P.abrev[2]], f: (x, j) => [j + 1, DLG.aba] }); return; }
